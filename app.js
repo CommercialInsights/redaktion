@@ -12,7 +12,7 @@
     namn: lasLokalt(LS_NAMN),
     data: { artiklar: [], leads: [], varma: [], kunder: [] },
     flik: 'plan',
-    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, underlag: 'alla', kundSok: '' },
+    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, underlag: 'alla', kundSok: '' },
     laddar: false
   };
   try { Object.assign(state.filter, JSON.parse(lasLokalt(LS_FILTER) || '{}')); } catch (e) {}
@@ -289,7 +289,8 @@
     }
     if (state.flik === 'leads') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>';
     if (state.flik === 'kunder') {
-      html += '<button type="button" class="chip" data-vaxla="bearbetas" aria-pressed="' + f.bearbetas + '">Bearbetas nu</button>' +
+      html += '<button type="button" class="chip" data-vaxla="aktiva" aria-pressed="' + f.aktiva + '">Aktiva</button>' +
+        '<button type="button" class="chip" data-vaxla="bearbetas" aria-pressed="' + f.bearbetas + '">Bearbetas nu</button>' +
         '<button type="button" class="chip" data-vaxla="ejRapport" aria-pressed="' + f.ejRapport + '">Rapport ej skickad</button>' +
         '<select class="chip" data-valj="underlag" aria-label="Underlag"><option value="alla">Allt underlag</option>' +
         C.UNDERLAG.map(function (u) { return '<option' + (f.underlag === u ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' +
@@ -473,7 +474,7 @@
   });
 
   $('#innehall').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-redigera],[data-tillleads],[data-leadred],[data-tillvarm],[data-varmred],[data-mejl],[data-saljmejl],[data-logga],[data-taborta],[data-tabortl],[data-kundred],[data-kundmejl],[data-tabortk],[data-tillkund],[data-notera]');
+    var b = e.target.closest('[data-redigera],[data-tillleads],[data-leadred],[data-tillvarm],[data-varmred],[data-mejl],[data-saljmejl],[data-logga],[data-taborta],[data-tabortl],[data-kundred],[data-kundmejl],[data-tabortk],[data-tillkund],[data-notera],[data-lageval]');
     if (!b) return;
     if (b.dataset.redigera) oppnaArtikel(hitta('artiklar', b.dataset.redigera));
     if (b.dataset.logga) oppnaArtikel(hitta('artiklar', b.dataset.logga));
@@ -487,6 +488,7 @@
     if (b.dataset.kundred) oppnaKund(hitta('kunder', b.dataset.kundred));
     if (b.dataset.kundmejl) mejlaKund(hitta('kunder', b.dataset.kundmejl));
     if (b.dataset.notera) oppnaNotera(hitta('kunder', b.dataset.notera));
+    if (b.dataset.lageval) { e.stopPropagation(); visaLageMeny(b, b.dataset.lageval); }
     if (b.dataset.tabortk) { var tk = hitta('kunder', b.dataset.tabortk); taBortMedAngra('kunder', b.dataset.tabortk, (tk && tk.kund ? tk.kund : 'Kunden') + ' är borttagen'); }
     if (b.dataset.tillkund) tillKund(b.dataset.tillkund, b);
     if (b.dataset.tabortl) { var tl = hitta('leads', b.dataset.tabortl); taBortMedAngra('leads', b.dataset.tabortl, 'Leaden ' + ((tl && tl.foretag) || '') + ' är borttagen'); }
@@ -1044,12 +1046,15 @@
       if (f.pub !== 'alla' && String(k.kanal || '').indexOf(f.pub) !== 0) return false;
       if (f.mina && String(k.saljare || '').indexOf(state.namn) < 0) return false;
       if (f.bearbetas && !k.bearbetas) return false;
+      if (f.aktiva && !lageAv(k.lage)) return false;
       if (f.ejRapport && !(k.skickaRapport && !k.rapportSkickad)) return false;
       if (f.underlag !== 'alla' && k.underlag !== f.underlag) return false;
       if (sok && [k.kund, k.kontakt, k.medverkan, k.notering].join(' ').toLowerCase().indexOf(sok) < 0) return false;
       return true;
     });
     lista.sort(function (a, b) {
+      var la = lageIndex(a.lage), lb = lageIndex(b.lage);
+      if (la !== lb) return la - lb;
       if (!!a.bearbetas !== !!b.bearbetas) return a.bearbetas ? -1 : 1;
       return String(b.senasteAktivitet || '').localeCompare(String(a.senasteAktivitet || '')) || String(a.kund).localeCompare(String(b.kund), 'sv');
     });
@@ -1057,7 +1062,7 @@
     var rakna = function (fn) { return alla.filter(fn).length; };
     var html = '<div class="siffror">' +
       siffra('Kunder', alla.length) +
-      siffra('Bearbetas nu', rakna(function (k) { return k.bearbetas; })) +
+      C.LAGEN.map(function (l) { return siffra(l.namn, rakna(function (k) { return k.lage === l.namn; })); }).join('') +
       siffra('Ska ha rapport', rakna(function (k) { return k.skickaRapport; })) +
       siffra('Rapport ej skickad', rakna(function (k) { return k.skickaRapport && !k.rapportSkickad; })) +
       siffra('Ingen aktivitet på 6 mån', rakna(function (k) { var d = dagarSedan(k.senasteAktivitet); return d === null || d > 180; })) +
@@ -1065,13 +1070,17 @@
 
     var rader = lista.map(function (k) {
       var bock = function (falt, namn) {
-        return '<td class="c rapport"><input type="checkbox" data-kundbock="' + esc(k.id) + '" data-falt="' + falt + '" aria-label="' + namn + '"' + (k[falt] ? ' checked' : '') + '></td>';
+        return '<td class="c rapport"' + (lageAv(k.lage) ? ' style="background:' + lageAv(k.lage).bg + '"' : '') + '><input type="checkbox" data-kundbock="' + esc(k.id) + '" data-falt="' + falt + '" aria-label="' + namn + '"' + (k[falt] ? ' checked' : '') + '></td>';
       };
       var d = dagarSedan(k.senasteAktivitet);
       var nasta = k.nastaSteg ? '<div class="underrad">Nästa: ' + esc(k.nastaSteg) + (k.nastaDatum ? ' · <span class="mono' + (k.nastaDatum < idag() ? ' forsenad' : '') + '">' + kortDatum(k.nastaDatum) + '</span>' : '') + '</div>' : '';
-      return '<tr>' +
+      var lg = lageAv(k.lage);
+      return '<tr' + (lg ? ' style="--lage-bg:' + lg.bg + '"' : '') + '>' +
+        '<td class="lage"><button type="button" class="lage-knapp' + (lg ? ' satt' : '') + '" data-lageval="' + esc(k.id) + '"' +
+          (lg ? ' style="background:' + lg.farg + '"' : '') + ' aria-label="Läge: ' + esc(lg ? lg.namn : 'inget') + ' – klicka för att ändra" title="' + esc(lg ? lg.namn : 'Sätt läge') + '"></button></td>' +
         bock('skickaRapport', 'Ska ha rapport') + bock('rapportSkickad', 'Rapport skickad') +
         '<td class="kund"><button type="button" class="radlank" data-kundred="' + esc(k.id) + '">' + esc(k.kund || '(kund)') + '</button>' +
+          (lg ? '<span class="lage-etikett" style="background:' + lg.farg + '">' + esc(lg.namn) + '</span>' : '') +
           (k.bearbetas ? '<span class="bearbetas">Bearbetas</span>' : '') +
           '<div class="underrad"' + (k.mejl || k.telefon ? ' title="' + esc([k.mejl, k.telefon].filter(Boolean).join(' · ')) + '"' : '') + '>' + esc(k.kontakt || 'Ingen kontakt') + '</div>' + nasta + '</td>' +
         '<td class="kanal">' + esc(k.kanal || '') + '</td>' +
@@ -1088,8 +1097,8 @@
     }).join('');
 
     html += '<div class="tabellram" style="margin-top:16px"><table><thead><tr>' +
-      '<th class="c">Ska ha<br>rapport</th><th class="c">Rapport<br>skickad</th><th>Kund / kontakt</th><th>Kanal</th><th>Senast</th><th>Underlag</th><th>Säljare</th><th>Medverkan</th><th><span class="dold">Åtgärder</span></th>' +
-      '</tr></thead><tbody>' + (rader || '<tr><td colspan="9" class="tom">' + (alla.length ? 'Inga kunder matchar filtret.' : 'Inga kunder än. Klistra in kundlistan med <strong>Importera från Excel</strong>.') + '</td></tr>') + '</tbody></table></div>';
+      '<th class="lage"><span class="dold">Läge</span></th><th class="c">Ska ha<br>rapport</th><th class="c">Rapport<br>skickad</th><th>Kund / kontakt</th><th>Kanal</th><th>Senast</th><th>Underlag</th><th>Säljare</th><th>Medverkan</th><th><span class="dold">Åtgärder</span></th>' +
+      '</tr></thead><tbody>' + (rader || '<tr><td colspan="10" class="tom">' + (alla.length ? 'Inga kunder matchar filtret.' : 'Inga kunder än. Klistra in kundlistan med <strong>Importera från Excel</strong>.') + '</td></tr>') + '</tbody></table></div>';
     $('#innehall').innerHTML = html;
   }
 
@@ -1108,6 +1117,7 @@
     $('#k-saljare').value = k.saljare || (kundRed ? '' : state.namn);
     $('#k-saljare-lista').innerHTML = C.SALJARE.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
     $('#k-underlag').innerHTML = '<option value="">–</option>' + options(C.UNDERLAG, k.underlag || '');
+    $('#k-lage').innerHTML = '<option value="">Inget</option>' + options(C.LAGEN.map(function (l) { return l.namn; }), k.lage || '');
     $('#k-aktivitet').value = k.senasteAktivitet ? String(k.senasteAktivitet).slice(0, 10) : '';
     $('#k-belopp').value = k.belopp || '';
     $('#k-nasta').value = k.nastaSteg || '';
@@ -1145,7 +1155,7 @@
     e.preventDefault();
     var rad = {
       kund: $('#k-kund').value.trim(), kontakt: $('#k-kontakt').value.trim(), mejl: $('#k-mejl').value.trim(), telefon: $('#k-tel').value.trim(),
-      kanal: $('#k-kanal').value.trim(), saljare: $('#k-saljare').value.trim(), underlag: $('#k-underlag').value,
+      kanal: $('#k-kanal').value.trim(), saljare: $('#k-saljare').value.trim(), underlag: $('#k-underlag').value, lage: $('#k-lage').value,
       senasteAktivitet: $('#k-aktivitet').value, belopp: $('#k-belopp').value ? Number($('#k-belopp').value) : '',
       nastaSteg: $('#k-nasta').value.trim(), nastaDatum: $('#k-nastadatum').value,
       bearbetas: $('#k-bearbetas').checked, skickaRapport: $('#k-skicka').checked || $('#k-skickad').checked, rapportSkickad: $('#k-skickad').checked,
@@ -1169,6 +1179,33 @@
     $('#dlg-kund').close();
     taBortMedAngra('kunder', kundRed.id, (kundRed.kund || 'Kunden') + ' är borttagen');
   });
+
+  /* Läge: färgkant längst till vänster */
+  function lageAv(namn) { return C.LAGEN.filter(function (l) { return l.namn === namn; })[0] || null; }
+  function lageIndex(namn) { var i = C.LAGEN.map(function (l) { return l.namn; }).indexOf(namn); return i < 0 ? 99 : i; }
+
+  function visaLageMeny(knapp, id) {
+    var k = hitta('kunder', id); if (!k) return;
+    var meny = $('#lage-meny');
+    meny.innerHTML = C.LAGEN.map(function (l) {
+      return '<button type="button" role="menuitemradio" aria-checked="' + (k.lage === l.namn) + '" data-satt="' + esc(l.namn) + '"><span class="prov" style="background:' + l.farg + ';border-color:' + l.farg + '"></span>' + esc(l.namn) + '</button>';
+    }).join('') + '<button type="button" role="menuitemradio" aria-checked="' + !lageAv(k.lage) + '" data-satt=""><span class="prov"></span>Inget läge</button>';
+    meny.dataset.id = id;
+    var r = knapp.getBoundingClientRect();
+    meny.style.left = (r.right + window.scrollX + 6) + 'px';
+    meny.style.top = (r.top + window.scrollY) + 'px';
+    meny.classList.remove('dold');
+    var forsta = meny.querySelector('button'); if (forsta) forsta.focus();
+  }
+  function stangLageMeny() { $('#lage-meny').classList.add('dold'); }
+  $('#lage-meny').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-satt]'); if (!b) return;
+    var id = this.dataset.id;
+    stangLageMeny();
+    andra('kunder', id, { lage: b.dataset.satt }).catch(function () {});
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('#lage-meny')) stangLageMeny(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') stangLageMeny(); });
 
   /* Snabbanteckning: läggs överst med datum och namn */
   var noteraKund = null;
@@ -1229,7 +1266,7 @@
       kund: v.foretag || '', kontakt: [v.kontaktNamn, v.kontaktRoll].filter(Boolean).join(', '),
       mejl: l ? l.mejl || '' : '', telefon: l ? l.telefon || '' : '',
       kanal: v.publikation || '', saljare: v.ansvarig || state.namn, senasteAktivitet: idag(),
-      belopp: v.belopp || '', bearbetas: true,
+      belopp: v.belopp || '', bearbetas: true, lage: 'Pågående jobb',
       medverkan: 'Affär via Varma leads ' + idag() + (v.artikelRubrik ? ' (artikel: ' + v.artikelRubrik + ')' : '') + (Number(v.belopp) ? ', ' + kronor(v.belopp) : '')
     };
     api('add', { tabell: 'kunder', rad: rad }).then(function (svar) {

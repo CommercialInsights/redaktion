@@ -72,6 +72,12 @@ window.CONFIG = {
 
   // Kunder-fliken
   UNDERLAG: ['Orderbekräftelse', 'Faktura / mejl', 'Endast bilaga', 'Osäker'],
+  // Läge på Kunder-fliken: färgkant längst till vänster. Ordningen styr sorteringen.
+  LAGEN: [
+    { namn: 'Pågående jobb', farg: '#2F8F5B', bg: '#E6F4EC' },
+    { namn: 'Möte bokat', farg: '#2B6CB0', bg: '#E7F0FA' },
+    { namn: 'Offert skickad', farg: '#D97A16', bg: '#FCEEDD' }
+  ],
   SALJARE: ['Mikael', 'Kalle', 'Andreas', 'Johan'],
   KUNDMEJL: {
     amne: 'Avstämning – {foretag} och Commercial Insights',

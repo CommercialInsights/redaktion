@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612031345">
+<link rel="stylesheet" href="style.css?v=202612031450">
 </head>
 <body>
 
@@ -233,6 +233,7 @@
         <div class="falt"><label for="k-kanal">Kanal</label><input id="k-kanal" type="text" list="k-kanal-lista" placeholder="HO, DM, DR, Publicerat …"><datalist id="k-kanal-lista"><option>HO</option><option>DM</option><option>DR</option><option>HO (Elmia Special)</option><option>Publicerat</option></datalist></div>
         <div class="falt"><label for="k-saljare">Säljare</label><input id="k-saljare" type="text" list="k-saljare-lista"><datalist id="k-saljare-lista"></datalist></div>
         <div class="falt"><label for="k-underlag">Underlag</label><select id="k-underlag"></select></div>
+        <div class="falt"><label for="k-lage">Läge</label><select id="k-lage"></select></div>
         <div class="falt"><label for="k-aktivitet">Senaste kända aktivitet</label><input id="k-aktivitet" type="date"></div>
         <div class="falt"><label for="k-belopp">Belopp (kr)</label><input id="k-belopp" type="number" min="0" step="100"></div>
         <div class="falt"><label for="k-nasta">Nästa steg</label><input id="k-nasta" type="text" placeholder="T.ex. ring om vårens bilaga"></div>
@@ -306,10 +307,12 @@
   </div>
 </dialog>
 
+<div id="lage-meny" class="lage-meny dold" role="menu"></div>
+
 <div id="toast" class="toast dold" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612031345"></script>
-<script src="kontakt-parser.js?v=202612031345"></script>
-<script src="app.js?v=202612031345"></script>
+<script src="config.js?v=202612031450"></script>
+<script src="kontakt-parser.js?v=202612031450"></script>
+<script src="app.js?v=202612031450"></script>
 </body>
 </html>

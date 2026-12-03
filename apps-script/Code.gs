@@ -38,7 +38,8 @@ var TABELLER = {
     flik: 'Kunder',
     kolumner: ['id', 'skapad', 'kund', 'kontakt', 'mejl', 'telefon', 'kanal', 'saljare', 'underlag',
       'senasteAktivitet', 'medverkan', 'notering', 'artikelUrler', 'sajtbesok', 'linkedinVisningar',
-      'skickaRapport', 'rapportSkickad', 'bearbetas', 'belopp', 'nastaSteg', 'nastaDatum', 'uppdaterad']
+      'skickaRapport', 'rapportSkickad', 'bearbetas', 'belopp', 'nastaSteg', 'nastaDatum', 'uppdaterad',
+      'lage']
   }
 };
 
@@ -188,6 +189,10 @@ function flik_(tabell) {
     sh.setFrozenRows(1);
   }
   if (!sh) throw new Error('Fliken "' + t.flik + '" saknas – kör setup.');
+  // Nya kolumner läggs till sist – se till att rubrikraden är med
+  if (tabell === 'kunder' && sh.getLastColumn() < t.kolumner.length) {
+    sh.getRange(1, 1, 1, t.kolumner.length).setValues([t.kolumner]).setFontWeight('bold');
+  }
   return { sh: sh, kol: t.kolumner };
 }
 
