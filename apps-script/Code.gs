@@ -33,11 +33,17 @@ var TABELLER = {
     flik: 'Varma leads',
     kolumner: ['id', 'skapad', 'leadId', 'foretag', 'kontaktNamn', 'kontaktRoll', 'publikation',
       'artikelRubrik', 'steg', 'belopp', 'nastaSteg', 'nastaDatum', 'ansvarig', 'anteckning', 'uppdaterad']
+  },
+  kunder: {
+    flik: 'Kunder',
+    kolumner: ['id', 'skapad', 'kund', 'kontakt', 'mejl', 'telefon', 'kanal', 'saljare', 'underlag',
+      'senasteAktivitet', 'medverkan', 'notering', 'artikelUrler', 'sajtbesok', 'linkedinVisningar',
+      'skickaRapport', 'rapportSkickad', 'bearbetas', 'belopp', 'nastaSteg', 'nastaDatum', 'uppdaterad']
   }
 };
 
 // Kolumner som lagras som sant/falskt
-var BOOL = ['klar', 'tillLeads', 'meddelad', 'linkedin', 'ringt', 'mejlat', 'varm'];
+var BOOL = ['klar', 'tillLeads', 'meddelad', 'linkedin', 'ringt', 'mejlat', 'varm', 'skickaRapport', 'rapportSkickad', 'bearbetas'];
 
 var DOMANER = {
   'hallbaromstallning.se': 'HO',
@@ -173,7 +179,14 @@ function medLas_(fn) {
 function flik_(tabell) {
   var t = TABELLER[tabell];
   if (!t) throw new Error('Okänd tabell: ' + tabell);
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(t.flik);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(t.flik);
+  if (!sh && tabell === 'kunder') {
+    // Kunder-fliken skapas automatiskt första gången
+    sh = ss.insertSheet(t.flik);
+    sh.getRange(1, 1, 1, t.kolumner.length).setValues([t.kolumner]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
   if (!sh) throw new Error('Fliken "' + t.flik + '" saknas – kör setup.');
   return { sh: sh, kol: t.kolumner };
 }
@@ -196,7 +209,7 @@ function lasRader_(tabell) {
 }
 
 function listaAllt_() {
-  return { artiklar: lasRader_('artiklar'), leads: lasRader_('leads'), varma: lasRader_('varma') };
+  return { artiklar: lasRader_('artiklar'), leads: lasRader_('leads'), varma: lasRader_('varma'), kunder: lasRader_('kunder') };
 }
 
 function tillCell_(k, v) {

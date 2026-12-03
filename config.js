@@ -37,6 +37,17 @@ var SALJTEXT =
   'Commercial Insights Sweden AB\n' +
   '{telefon}';
 
+// Mejl till befintliga kunder (knappen "Mejl" på Kunder-fliken). Skriv om fritt.
+var KUNDTEXT =
+  '{halsning}\n\n' +
+  'Hoppas allt är bra! Jag ville höra av mig och stämma av hur ni upplevt samarbetet med oss på {kanal}, ' +
+  'och om det finns något nytt på gång hos {foretag} som vi kan hjälpa till att lyfta – redaktionellt, med annonser eller via Publicerat.\n\n' +
+  'Har du tid för en kort avstämning de närmaste veckorna?\n\n' +
+  'Vänliga hälsningar\n' +
+  '{avsandareFullt}\n' +
+  'Commercial Insights Sweden AB\n' +
+  '{telefon}';
+
 window.CONFIG = {
   // Webbappens URL från Apps Script (Implementera → Hantera implementeringar)
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbwWrUI3n6-lybzHv_d5rStkyjcplXP1bP1NZ0F2un5Zpdp5nFnnYaVRRXiMDrRGpkXHKw/exec',
@@ -58,6 +69,14 @@ window.CONFIG = {
   STATUS: ['Idé', 'Intervju bokad', 'Skrivs', 'Granskas', 'Publicerad'],
 
   STEG: ['Möte bokat', 'Offert skickad', 'Affär', 'Annat / vilande'],
+
+  // Kunder-fliken
+  UNDERLAG: ['Orderbekräftelse', 'Faktura / mejl', 'Endast bilaga', 'Osäker'],
+  SALJARE: ['Mikael', 'Kalle', 'Andreas', 'Johan'],
+  KUNDMEJL: {
+    amne: 'Avstämning – {foretag} och Commercial Insights',
+    text: KUNDTEXT
+  },
 
   // Mejlmallar per publikation. Platshållare:
   // {fornamn} {namn} {foretag} {rubrik} {url} {avsandare} {kollega} {nar} {publikation}

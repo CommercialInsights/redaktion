@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202611261125">
+<link rel="stylesheet" href="style.css?v=202612031300">
 </head>
 <body>
 
@@ -55,6 +55,7 @@
     <a href="#plan" data-flik="plan">Redaktionsplan<span class="antal" id="antal-plan"></span></a>
     <a href="#leads" data-flik="leads">Artikellogg / Leads<span class="antal" id="antal-leads"></span></a>
     <a href="#varma" data-flik="varma">Varma leads<span class="antal" id="antal-varma"></span></a>
+    <a href="#kunder" data-flik="kunder">Kunder<span class="antal" id="antal-kunder"></span></a>
   </nav>
 
   <div class="verktyg">
@@ -215,10 +216,78 @@
   </form>
 </dialog>
 
+<!-- Dialog: kund -->
+<dialog id="dlg-kund" aria-labelledby="dlg-kund-h">
+  <form method="dialog" id="form-kund">
+    <div class="dlg-huvud">
+      <h2 id="dlg-kund-h">Kund</h2>
+      <button class="stang" type="button" data-stang aria-label="Stäng">×</button>
+    </div>
+    <div class="dlg-kropp">
+      <div class="falt"><label for="k-kund">Kund</label><input id="k-kund" type="text" required></div>
+      <div id="k-klistra"></div>
+      <div class="rutnat2">
+        <div class="falt"><label for="k-kontakt">Kontakt <span style="font-weight:400;color:var(--dampad)">– namn, roll</span></label><input id="k-kontakt" type="text"></div>
+        <div class="falt"><label for="k-mejl">Mejl</label><input id="k-mejl" type="email"></div>
+        <div class="falt"><label for="k-tel">Telefon</label><input id="k-tel" type="text"></div>
+        <div class="falt"><label for="k-kanal">Kanal</label><input id="k-kanal" type="text" list="k-kanal-lista" placeholder="HO, DM, DR, Publicerat …"><datalist id="k-kanal-lista"><option>HO</option><option>DM</option><option>DR</option><option>HO (Elmia Special)</option><option>Publicerat</option></datalist></div>
+        <div class="falt"><label for="k-saljare">Säljare</label><input id="k-saljare" type="text" list="k-saljare-lista"><datalist id="k-saljare-lista"></datalist></div>
+        <div class="falt"><label for="k-underlag">Underlag</label><select id="k-underlag"></select></div>
+        <div class="falt"><label for="k-aktivitet">Senaste kända aktivitet</label><input id="k-aktivitet" type="date"></div>
+        <div class="falt"><label for="k-belopp">Belopp (kr)</label><input id="k-belopp" type="number" min="0" step="100"></div>
+        <div class="falt"><label for="k-nasta">Nästa steg</label><input id="k-nasta" type="text" placeholder="T.ex. ring om vårens bilaga"></div>
+        <div class="falt"><label for="k-nastadatum">Datum för nästa steg</label><input id="k-nastadatum" type="date"></div>
+      </div>
+      <div class="knapprad" style="gap:18px">
+        <label class="bock-etikett"><input type="checkbox" id="k-bearbetas"> Bearbetas nu</label>
+        <label class="bock-etikett"><input type="checkbox" id="k-skicka"> Ska ha rapport</label>
+        <label class="bock-etikett"><input type="checkbox" id="k-skickad"> Rapport skickad</label>
+      </div>
+      <div class="falt"><label for="k-medverkan">Medverkan / källor</label><textarea id="k-medverkan" style="min-height:70px"></textarea></div>
+      <div class="falt"><label for="k-notering">Notering <span style="font-weight:400;color:var(--dampad)">– visas som gul etikett</span></label><input id="k-notering" type="text"></div>
+      <div class="falt"><label for="k-urler">Artikel-URL:er <span style="font-weight:400;color:var(--dampad)">– en per rad</span></label><textarea id="k-urler" class="mono" style="min-height:60px;font-size:13px"></textarea></div>
+      <div class="rutnat2">
+        <div class="falt"><label for="k-besok">Sajtbesök</label><input id="k-besok" type="text"></div>
+        <div class="falt"><label for="k-li">LinkedIn-visningar</label><input id="k-li" type="text"></div>
+      </div>
+    </div>
+    <div class="dlg-fot">
+      <button class="knapp fara liten dold" type="button" id="k-ta-bort">Ta bort kund</button>
+      <span></span>
+      <div class="knapprad">
+        <button class="knapp" type="button" data-stang>Avbryt</button>
+        <button class="knapp primar" type="submit" id="k-spara">Spara</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialog: importera kunder -->
+<dialog id="dlg-kundimport" class="bred" aria-labelledby="dlg-kundimport-h">
+  <div class="dlg-huvud">
+    <div>
+      <h2 id="dlg-kundimport-h">Importera kunder från Excel</h2>
+      <div class="hjalp">Markera hela tabellen i Excel <strong>inklusive rubrikraden</strong> (Ctrl+A), kopiera och klistra in här.</div>
+    </div>
+    <button class="stang" type="button" data-stang aria-label="Stäng">×</button>
+  </div>
+  <div class="dlg-kropp">
+    <textarea id="ki-text" class="mono" style="font-size:12px;min-height:140px;width:100%;padding:10px 12px;border:1px solid var(--kant);border-radius:8px" placeholder="Kund&#9;Skicka rapport&#9;Rapport skickad&#9;Underlag&#9;…"></textarea>
+    <div id="ki-resultat" class="hjalp"></div>
+  </div>
+  <div class="dlg-fot">
+    <span class="hjalp">Kunder som redan finns (samma namn) hoppas över.</span>
+    <div class="knapprad">
+      <button class="knapp" type="button" data-stang>Avbryt</button>
+      <button class="knapp primar" type="button" id="ki-spara" disabled>Importera</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="toast" class="toast dold" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202611261125"></script>
-<script src="kontakt-parser.js?v=202611261125"></script>
-<script src="app.js?v=202611261125"></script>
+<script src="config.js?v=202612031300"></script>
+<script src="kontakt-parser.js?v=202612031300"></script>
+<script src="app.js?v=202612031300"></script>
 </body>
 </html>

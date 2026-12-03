@@ -182,3 +182,15 @@ fieldset.kontakter legend { padding: 0 6px; font-size: 13px; font-weight: 600; c
   .pubval { grid-template-columns: 1fr; }
   .verktyg { align-items: stretch; }
 }
+
+/* Kunder */
+.sok { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--kant); background: var(--yta); font-size: 14px; width: 200px; }
+td.kund { min-width: 160px; max-width: 260px; }
+td.medverkan { min-width: 180px; max-width: 360px; font-size: 13px; color: var(--text2); }
+td.medverkan .kortad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notering { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #FFF1C9; color: #6B4E00; border: 1px solid var(--gul-kant); }
+.bearbetas { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--lila-bg); color: var(--lila); vertical-align: 1px; }
+.kanal { font-size: 13px; white-space: nowrap; }
+.gammal { color: var(--rod); }
+.bock-etikett { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
+td.rapport { background: #F7F5FB; }
