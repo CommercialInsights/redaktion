@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612031300">
+<link rel="stylesheet" href="style.css?v=202612031345">
 </head>
 <body>
 
@@ -244,7 +244,7 @@
         <label class="bock-etikett"><input type="checkbox" id="k-skickad"> Rapport skickad</label>
       </div>
       <div class="falt"><label for="k-medverkan">Medverkan / källor</label><textarea id="k-medverkan" style="min-height:70px"></textarea></div>
-      <div class="falt"><label for="k-notering">Notering <span style="font-weight:400;color:var(--dampad)">– visas som gul etikett</span></label><input id="k-notering" type="text"></div>
+      <div class="falt"><label for="k-notering">Anteckningar <span style="font-weight:400;color:var(--dampad)">– senaste överst, översta raden visas i listan</span></label><textarea id="k-notering" style="min-height:90px"></textarea></div>
       <div class="falt"><label for="k-urler">Artikel-URL:er <span style="font-weight:400;color:var(--dampad)">– en per rad</span></label><textarea id="k-urler" class="mono" style="min-height:60px;font-size:13px"></textarea></div>
       <div class="rutnat2">
         <div class="falt"><label for="k-besok">Sajtbesök</label><input id="k-besok" type="text"></div>
@@ -257,6 +257,28 @@
       <div class="knapprad">
         <button class="knapp" type="button" data-stang>Avbryt</button>
         <button class="knapp primar" type="submit" id="k-spara">Spara</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialog: snabbanteckning -->
+<dialog id="dlg-notera" aria-labelledby="dlg-notera-h">
+  <form method="dialog" id="form-notera">
+    <div class="dlg-huvud">
+      <h2 id="dlg-notera-h">Anteckning</h2>
+      <button class="stang" type="button" data-stang aria-label="Stäng">×</button>
+    </div>
+    <div class="dlg-kropp">
+      <div class="falt"><label for="n-text">Ny anteckning</label><textarea id="n-text" placeholder="T.ex. Pratade med Tony, vill ha offert på vårens bilaga"></textarea></div>
+      <label class="bock-etikett"><input type="checkbox" id="n-aktivitet" checked> Sätt senaste aktivitet till idag</label>
+      <div id="n-historik" class="historik"></div>
+    </div>
+    <div class="dlg-fot">
+      <span></span>
+      <div class="knapprad">
+        <button class="knapp" type="button" data-stang>Avbryt</button>
+        <button class="knapp primar" type="submit">Spara</button>
       </div>
     </div>
   </form>
@@ -286,8 +308,8 @@
 
 <div id="toast" class="toast dold" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612031300"></script>
-<script src="kontakt-parser.js?v=202612031300"></script>
-<script src="app.js?v=202612031300"></script>
+<script src="config.js?v=202612031345"></script>
+<script src="kontakt-parser.js?v=202612031345"></script>
+<script src="app.js?v=202612031345"></script>
 </body>
 </html>

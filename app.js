@@ -473,7 +473,7 @@
   });
 
   $('#innehall').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-redigera],[data-tillleads],[data-leadred],[data-tillvarm],[data-varmred],[data-mejl],[data-saljmejl],[data-logga],[data-taborta],[data-tabortl],[data-kundred],[data-kundmejl],[data-tabortk],[data-tillkund]');
+    var b = e.target.closest('[data-redigera],[data-tillleads],[data-leadred],[data-tillvarm],[data-varmred],[data-mejl],[data-saljmejl],[data-logga],[data-taborta],[data-tabortl],[data-kundred],[data-kundmejl],[data-tabortk],[data-tillkund],[data-notera]');
     if (!b) return;
     if (b.dataset.redigera) oppnaArtikel(hitta('artiklar', b.dataset.redigera));
     if (b.dataset.logga) oppnaArtikel(hitta('artiklar', b.dataset.logga));
@@ -486,6 +486,7 @@
     if (b.dataset.taborta) { var ta = hitta('artiklar', b.dataset.taborta); taBortMedAngra('artiklar', b.dataset.taborta, 'Artikeln "' + ((ta && ta.rubrik) || '').slice(0, 40) + '" är borttagen'); }
     if (b.dataset.kundred) oppnaKund(hitta('kunder', b.dataset.kundred));
     if (b.dataset.kundmejl) mejlaKund(hitta('kunder', b.dataset.kundmejl));
+    if (b.dataset.notera) oppnaNotera(hitta('kunder', b.dataset.notera));
     if (b.dataset.tabortk) { var tk = hitta('kunder', b.dataset.tabortk); taBortMedAngra('kunder', b.dataset.tabortk, (tk && tk.kund ? tk.kund : 'Kunden') + ' är borttagen'); }
     if (b.dataset.tillkund) tillKund(b.dataset.tillkund, b);
     if (b.dataset.tabortl) { var tl = hitta('leads', b.dataset.tabortl); taBortMedAngra('leads', b.dataset.tabortl, 'Leaden ' + ((tl && tl.foretag) || '') + ' är borttagen'); }
@@ -1078,8 +1079,9 @@
         '<td style="white-space:nowrap;font-size:13px">' + esc(k.underlag || '') + '</td>' +
         '<td style="font-size:13px">' + esc(k.saljare || '') + '</td>' +
         '<td class="medverkan"><div class="kortad" title="' + esc(k.medverkan || '') + '">' + esc(k.medverkan || '') + '</div>' +
-          (k.notering ? '<span class="notering">' + esc(k.notering) + '</span>' : '') + '</td>' +
+          (k.notering ? '<span class="senaste-anteckning" title="' + esc(k.notering) + '">' + esc(String(k.notering).split('\n')[0]) + '</span>' : '') + '</td>' +
         '<td style="white-space:nowrap"><div class="knapprad" style="gap:6px;flex-wrap:nowrap">' +
+          '<button type="button" class="knapp liten" data-notera="' + esc(k.id) + '">Notera</button>' +
           '<button type="button" class="knapp liten" data-kundmejl="' + esc(k.id) + '"' + (k.mejl ? '' : ' title="Mejladress saknas"') + '>Mejl</button>' +
           '<button type="button" class="knapp liten fara" data-tabortk="' + esc(k.id) + '" aria-label="Ta bort kund" title="Ta bort kund">×</button></div></td>' +
         '</tr>';
@@ -1166,6 +1168,30 @@
     if (!kundRed) return;
     $('#dlg-kund').close();
     taBortMedAngra('kunder', kundRed.id, (kundRed.kund || 'Kunden') + ' är borttagen');
+  });
+
+  /* Snabbanteckning: läggs överst med datum och namn */
+  var noteraKund = null;
+  function oppnaNotera(k) {
+    if (!k) return;
+    noteraKund = k;
+    $('#dlg-notera-h').textContent = 'Anteckning – ' + (k.kund || 'kund');
+    $('#n-text').value = '';
+    $('#n-aktivitet').checked = true;
+    $('#n-historik').innerHTML = String(k.notering || '').split('\n').filter(function (r) { return r.trim(); })
+      .map(function (r) { return '<div class="rad">' + esc(r) + '</div>'; }).join('');
+    $('#dlg-notera').showModal();
+    $('#n-text').focus();
+  }
+  $('#form-notera').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = $('#n-text').value.trim().replace(/\s*\n\s*/g, ' ');
+    if (!text) { toast('Skriv en anteckning', true); return; }
+    var k = noteraKund;
+    var andr = { notering: idag() + ' ' + state.namn + ': ' + text + (k.notering ? '\n' + k.notering : '') };
+    if ($('#n-aktivitet').checked) andr.senasteAktivitet = idag();
+    $('#dlg-notera').close();
+    andra('kunder', k.id, andr).then(function () { toast('Anteckningen är sparad'); }).catch(function () {});
   });
 
   function mejlaKund(k) {
