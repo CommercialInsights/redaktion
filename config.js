@@ -50,7 +50,7 @@ var KUNDTEXT =
 
 window.CONFIG = {
   // Webbappens URL från Apps Script (Implementera → Hantera implementeringar)
-  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbwWrUI3n6-lybzHv_d5rStkyjcplXP1bP1NZ0F2un5Zpdp5nFnnYaVRRXiMDrRGpkXHKw/exec',
+  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxb-eB_XxvdbE8GnFRehNmHhG1yXtFH2XkjwhN3BGgD55DLHwnmLWKKbmvGrMWw-rBwfA/exec',
 
   // Alla som använder verktyget
   TEAM: ['Mikael', 'Kalle', 'Johan', 'Andreas'],
