@@ -629,7 +629,7 @@
   // Signatur i mejltexten, om inte Gmail lägger in personens egen
   function signatur() {
     var p = (C.PERSONER || {})[state.namn] || {};
-    if (p.gmailSignatur && (lasLokalt(LS_MEJL) || 'gmail') === 'gmail') return '';
+    if (p.signatur) return '\n\n' + p.signatur;
     return '\n' + (p.namn || state.namn) + '\nCommercial Insights Sweden AB' + (p.telefon ? '\n' + p.telefon : '');
   }
 

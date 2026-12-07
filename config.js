@@ -90,8 +90,13 @@ window.CONFIG = {
   // Fullständigt namn och telefon i säljmejlets signatur
   PERSONER: {
     // mejl = Gmail-kontot som mejlutkasten öppnas i (annars Chromes förvalda konto)
-    // gmailSignatur: true = Gmail lägger in personens egen signatur, verktyget skriver ingen
-    Mikael: { namn: 'Mikael Stange', telefon: '0709540850', mejl: 'mikael@commercialinsights.se', gmailSignatur: true },
+    // signatur = personens egen signatur, läggs sist i alla mejl (annars namn, bolag och telefon)
+    Mikael: { namn: 'Mikael Stange', telefon: '0709540850', mejl: 'mikael@commercialinsights.se',
+      signatur: '--\n' +
+        'Mikael Stange\n' +
+        'CEO | Founder\n' +
+        'dagensmedarbetare.se | hallbaromstallning.se | publicerat.se | lokalpolitiker.se\n' +
+        '+46 709 540 850 | mikael@commercialinsights.se | www.commercialinsights.se' },
     Andreas: { mejl: 'andreas@commercialinsights.se' },
     Kalle: { namn: 'Kalle Dixelius', telefon: '' }
   },
