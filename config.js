@@ -34,7 +34,7 @@ var SALJTEXT =
   '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
   '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
   'Via LinkedIn når vi dessutom specifika yrkesmålgrupper, så att innehållet hamnar hos rätt läsare.\n\n' +
-  'Jag tar gärna ett kort möte nästa vecka och berättar hur vi jobbar, om du har tid?\n\n' +
+  'Låter något av det intressant tar jag gärna ett kort möte nästa vecka och berättar hur vi jobbar.\n\n' +
   'Vänliga hälsningar\n' +
   '{avsandareFullt}\n' +
   'Commercial Insights Sweden AB\n' +
