@@ -12,10 +12,8 @@ var MALLTEXT =
   '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
   '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
   'Låter det intressant? Vi berättar gärna mer under ett kort möte.\n\n' +
-  'Vänliga hälsningar\n' +
-  '{avsandareFullt}\n' +
-  'Commercial Insights Sweden AB\n' +
-  '{telefon}';
+  'Vänliga hälsningar' +
+  '{signatur}';
 
 // Säljmejl när du kontaktar potentiella kunder (knappen "Säljmejl" i Leads).
 // {halsning} blir "Hej Anna," eller bara "Hej," om förnamn saknas.
@@ -35,10 +33,8 @@ var SALJTEXT =
   '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
   'Via LinkedIn når vi dessutom specifika yrkesmålgrupper, så att innehållet hamnar hos rätt läsare.\n\n' +
   'Låter något av det intressant tar jag gärna ett kort möte nästa vecka och berättar hur vi jobbar.\n\n' +
-  'Vänliga hälsningar\n' +
-  '{avsandareFullt}\n' +
-  'Commercial Insights Sweden AB\n' +
-  '{telefon}';
+  'Vänliga hälsningar' +
+  '{signatur}';
 
 // Mejl till befintliga kunder (knappen "Mejl" på Kunder-fliken). Skriv om fritt.
 var KUNDTEXT =
@@ -46,10 +42,8 @@ var KUNDTEXT =
   'Hoppas allt är bra! Jag ville höra av mig och stämma av hur ni upplevt samarbetet med oss på {kanal}, ' +
   'och om det finns något nytt på gång hos {foretag} som vi kan hjälpa till att lyfta – redaktionellt, med annonser eller via Publicerat.\n\n' +
   'Har du tid för en kort avstämning de närmaste veckorna?\n\n' +
-  'Vänliga hälsningar\n' +
-  '{avsandareFullt}\n' +
-  'Commercial Insights Sweden AB\n' +
-  '{telefon}';
+  'Vänliga hälsningar' +
+  '{signatur}';
 
 window.CONFIG = {
   // Webbappens URL från Apps Script (Implementera → Hantera implementeringar)
@@ -96,7 +90,8 @@ window.CONFIG = {
   // Fullständigt namn och telefon i säljmejlets signatur
   PERSONER: {
     // mejl = Gmail-kontot som mejlutkasten öppnas i (annars Chromes förvalda konto)
-    Mikael: { namn: 'Mikael Stange', telefon: '0709540850', mejl: 'mikael@commercialinsights.se' },
+    // gmailSignatur: true = Gmail lägger in personens egen signatur, verktyget skriver ingen
+    Mikael: { namn: 'Mikael Stange', telefon: '0709540850', mejl: 'mikael@commercialinsights.se', gmailSignatur: true },
     Andreas: { mejl: 'andreas@commercialinsights.se' },
     Kalle: { namn: 'Kalle Dixelius', telefon: '' }
   },

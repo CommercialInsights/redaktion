@@ -626,6 +626,13 @@
   }
 
   // Öppna Gmail i avsändarens jobbkonto (PERSONER.<namn>.mejl i config.js)
+  // Signatur i mejltexten, om inte Gmail lägger in personens egen
+  function signatur() {
+    var p = (C.PERSONER || {})[state.namn] || {};
+    if (p.gmailSignatur && (lasLokalt(LS_MEJL) || 'gmail') === 'gmail') return '';
+    return '\n' + (p.namn || state.namn) + '\nCommercial Insights Sweden AB' + (p.telefon ? '\n' + p.telefon : '');
+  }
+
   function gmailKonto() {
     var p = (C.PERSONER || {})[state.namn] || {};
     return p.mejl ? 'authuser=' + encodeURIComponent(p.mejl) + '&' : '';
@@ -648,7 +655,7 @@
       rubrik: l.artikelRubrik || '', url: l.url || '', avsandare: state.namn,
       kollega: state.namn === 'Mikael' ? 'Kalle' : 'Mikael',
       publikation: (C.PUBLIKATIONER[l.publikation] || {}).namn || '',
-      nar: narText(l.publiceradDatum),
+      nar: narText(l.publiceradDatum), signatur: signatur(),
       artikelrad: salj && l.url
         ? 'Vi skrev nyligen om ' + (l.foretag || 'er') + ' på ' + (((C.PUBLIKATIONER[l.publikation] || {}).namn) || 'en av våra sajter') +
           (l.artikelRubrik ? ': "' + l.artikelRubrik + '"' : '') + ' (' + l.url + '). Det är därför jag hör av mig.\n\n'
@@ -1299,7 +1306,7 @@
     var ers = {
       halsning: fornamn ? 'Hej ' + fornamn + ',' : 'Hej,', fornamn: fornamn, foretag: k.kund || '',
       kanal: (C.PUBLIKATIONER[kanal] || {}).namn || k.kanal || 'våra sajter',
-      avsandareFullt: jag.namn || state.namn, telefon: jag.telefon || ''
+      avsandareFullt: jag.namn || state.namn, telefon: jag.telefon || '', signatur: signatur()
     };
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, n) { return ers[n] != null ? ers[n] : ''; }); };
     var till = encodeURIComponent(k.mejl || ''), amne = encodeURIComponent(fyll(mall.amne)), text = encodeURIComponent(fyll(mall.text));
