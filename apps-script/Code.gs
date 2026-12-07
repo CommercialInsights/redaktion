@@ -27,7 +27,8 @@ var TABELLER = {
     flik: 'Leads',
     kolumner: ['id', 'skapad', 'artikelId', 'publikation', 'artikelRubrik', 'url', 'publiceradDatum',
       'foretag', 'kontaktNamn', 'kontaktRoll', 'mejl', 'telefon', 'meddelad', 'linkedin', 'ringt',
-      'mejlat', 'ansvarig', 'anteckning', 'varm', 'uppdaterad']
+      'mejlat', 'ansvarig', 'anteckning', 'varm', 'uppdaterad',
+      'avvisad']
   },
   varma: {
     flik: 'Varma leads',
@@ -190,7 +191,7 @@ function flik_(tabell) {
   }
   if (!sh) throw new Error('Fliken "' + t.flik + '" saknas – kör setup.');
   // Nya kolumner läggs till sist – se till att rubrikraden är med
-  if (tabell === 'kunder' && sh.getLastColumn() < t.kolumner.length) {
+  if (sh.getLastColumn() < t.kolumner.length) {
     sh.getRange(1, 1, 1, t.kolumner.length).setValues([t.kolumner]).setFontWeight('bold');
   }
   return { sh: sh, kol: t.kolumner };

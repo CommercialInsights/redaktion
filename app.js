@@ -12,7 +12,7 @@
     namn: lasLokalt(LS_NAMN),
     data: { artiklar: [], leads: [], varma: [], kunder: [] },
     flik: 'plan',
-    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, ingetSvar: false, underlag: 'alla', kundSok: '' },
+    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, tackatNej: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, ingetSvar: false, underlag: 'alla', kundSok: '' },
     laddar: false
   };
   try { Object.assign(state.filter, JSON.parse(lasLokalt(LS_FILTER) || '{}')); } catch (e) {}
@@ -287,7 +287,8 @@
         '<option value="datum"' + (f.sortering === 'datum' ? ' selected' : '') + '>Sortera: datum</option>' +
         '</select>';
     }
-    if (state.flik === 'leads') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>';
+    if (state.flik === 'leads') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>' +
+      '<button type="button" class="chip" data-vaxla="tackatNej" aria-pressed="' + f.tackatNej + '">Tackat nej</button>';
     if (state.flik === 'kunder') {
       html += '<button type="button" class="chip" data-vaxla="aktiva" aria-pressed="' + f.aktiva + '">Aktiva</button>' +
         '<button type="button" class="chip" data-vaxla="ingetSvar" aria-pressed="' + f.ingetSvar + '">Inget svar</button>' +
@@ -438,8 +439,30 @@
   }
 
   // Bolag: sparat värde, annars en gissning ur rubriken (grå, med frågetecken)
+  /* Tackat nej: leads där kontakten gett ett avvisande svar. Matchas mot bolagsnamn och mejldomän. */
+  var VANLIGA_DOMANER = /^(gmail|hotmail|outlook|live|icloud|yahoo|me|telia|bredband)\./;
+  function domanAv(mejl) {
+    var d = String(mejl || '').toLowerCase().split('@')[1] || '';
+    return d && !VANLIGA_DOMANER.test(d) ? d : '';
+  }
+  function tackatNejFor(foretag, mejl, utomId) {
+    var n = normNamn(foretag), d = domanAv(mejl);
+    if (!n && !d) return null;
+    return state.data.leads.filter(function (l) {
+      if (!l.avvisad || String(l.id) === String(utomId)) return false;
+      return (n && normNamn(l.foretag) === n) || (d && domanAv(l.mejl) === d);
+    }).sort(function (a, b) { return String(b.avvisad).localeCompare(String(a.avvisad)); })[0] || null;
+  }
+  function nejEtikett(t) {
+    if (!t) return '';
+    var datum = String(t.avvisad).slice(0, 10);
+    return '<span class="nej-etikett" title="' + esc((t.kontaktNamn || t.foretag || '') + ' tackade nej ' + datum) + '">Tackat nej ' + esc(kortDatum(datum) || datum) + '</span>';
+  }
+
   function bolagCell(a) {
-    if (a.bolag || a.kundAmne) return esc(a.bolag || a.kundAmne);
+    var nej = String(a.bolag || a.kundAmne || '').split(',').map(function (b) { return tackatNejFor(b.trim()); }).filter(Boolean)[0] ||
+      kontakterAv(a).map(function (k) { return tackatNejFor(k.foretag, k.mejl); }).filter(Boolean)[0];
+    if (a.bolag || a.kundAmne) return esc(a.bolag || a.kundAmne) + nejEtikett(nej);
     var g = gissaBolag(a.rubrik);
     return g ? '<span class="underrad" title="Gissat ur rubriken – spara genom att redigera artikeln">' + esc(g) + '?</span>' : '';
   }
@@ -461,7 +484,7 @@
       andra('artiklar', t.dataset.status, s);
     }
     if (t.dataset.leadbock) {
-      var o = {}; o[t.dataset.falt] = t.checked;
+      var o = {}; o[t.dataset.falt] = t.dataset.falt === 'avvisad' ? (t.checked ? idag() : '') : t.checked;
       andra('leads', t.dataset.leadbock, o);
     }
     if (t.dataset.steg) {
@@ -519,7 +542,9 @@
   function ritaLeads() {
     var lista = filtrera(state.data.leads);
     if (state.filter.ejMeddelade) lista = lista.filter(function (l) { return !l.meddelad; });
+    if (state.filter.tackatNej) lista = lista.filter(function (l) { return l.avvisad; });
     lista.sort(function (a, b) {
+      if (!!a.avvisad !== !!b.avvisad) return a.avvisad ? 1 : -1;
       if (!!a.meddelad !== !!b.meddelad) return a.meddelad ? 1 : -1;
       return String(b.publiceradDatum || b.skapad).localeCompare(String(a.publiceradDatum || a.skapad));
     });
@@ -534,7 +559,7 @@
 
     var html = '<div class="siffror">' +
       siffra('Leads', alla.length) + siffra('Meddelade', rakna('meddelad')) + siffra('LinkedIn gjort', rakna('linkedin')) +
-      siffra('Ringt', rakna('ringt')) + siffra('Mejlat', rakna('mejlat')) + '</div>';
+      siffra('Ringt', rakna('ringt')) + siffra('Mejlat', rakna('mejlat')) + siffra('Tackat nej', rakna('avvisad')) + '</div>';
 
     if (vantar.length) {
       html += '<section class="vantar" aria-labelledby="vantar-h" style="margin-top:16px"><h2 id="vantar-h">Publicerade – inte skickade till Leads (' + vantar.length + ')</h2>' +
@@ -559,9 +584,12 @@
       var varm = l.varm ? '<span class="klart-markering">Varm ✓</span>' : '<button type="button" class="knapp liten" data-tillvarm="' + esc(l.id) + '">→ Varm</button>';
       var kontaktInfo = [l.kontaktNamn, l.kontaktRoll].filter(Boolean).map(esc).join(', ');
       var kontaktTips = [l.mejl, l.telefon].filter(Boolean).join(' · ');
-      return '<tr class="' + (l.meddelad ? '' : 'markerad') + '">' +
+      var tidigareNej = l.avvisad ? null : tackatNejFor(l.foretag, l.mejl, l.id);
+      return '<tr class="' + (l.avvisad ? 'avvisad' : (l.meddelad ? '' : 'markerad')) + '">' +
         bock('meddelad', 'Meddelad') + bock('linkedin', 'LinkedIn gjort') + bock('ringt', 'Ringt') + bock('mejlat', 'Mejlat') +
+        '<td class="c nej-cell"><input type="checkbox" data-leadbock="' + esc(l.id) + '" data-falt="avvisad" aria-label="Tackat nej"' + (l.avvisad ? ' checked' : '') + '></td>' +
         '<td class="bolag"><button type="button" class="radlank" data-leadred="' + esc(l.id) + '">' + esc(l.foretag || '(företag)') + '</button>' +
+          (l.avvisad ? nejEtikett(l) : nejEtikett(tidigareNej)) +
           '<div class="underrad"' + (kontaktTips ? ' title="' + esc(kontaktTips) + '"' : '') + '>' + (kontaktInfo || 'Ingen kontakt') + '</div></td>' +
         '<td class="artikel"><div class="underrad" style="margin-bottom:3px">' + pubBadge(l.publikation) + ' <span class="mono">' + kortDatum(l.publiceradDatum) + '</span></div>' + artikel + '</td>' +
         '<td>' + esc(l.ansvarig || '') + '</td>' +
@@ -570,8 +598,8 @@
     }).join('');
 
     html += '<div class="tabellram" style="margin-top:16px"><table><thead><tr>' +
-      '<th class="c">Meddelad</th><th class="c">LinkedIn</th><th class="c">Ringt</th><th class="c">Mejlat</th><th>Företag / kontakt</th><th>Artikel</th><th>Ansvarig</th><th><span class="dold">Åtgärder</span></th>' +
-      '</tr></thead><tbody>' + (rader || '<tr><td colspan="8" class="tom">Inga leads här än. Skicka artiklar hit med <strong>→ Leads</strong> i Redaktionsplanen.</td></tr>') + '</tbody></table></div>';
+      '<th class="c">Meddelad</th><th class="c">LinkedIn</th><th class="c">Ringt</th><th class="c">Mejlat</th><th class="c">Tackat<br>nej</th><th>Företag / kontakt</th><th>Artikel</th><th>Ansvarig</th><th><span class="dold">Åtgärder</span></th>' +
+      '</tr></thead><tbody>' + (rader || '<tr><td colspan="9" class="tom">Inga leads här än. Skicka artiklar hit med <strong>→ Leads</strong> i Redaktionsplanen.</td></tr>') + '</tbody></table></div>';
     $('#innehall').innerHTML = html;
   }
 
@@ -605,6 +633,8 @@
 
   function mejla(l, salj) {
     if (!l) return;
+    var nej = l.avvisad ? l : tackatNejFor(l.foretag, l.mejl, l.id);
+    if (nej && !confirm((nej.kontaktNamn || nej.foretag || 'Kontakten') + ' på ' + (nej.foretag || 'bolaget') + ' tackade nej ' + String(nej.avvisad).slice(0, 10) + '. Mejla ändå?')) return;
     var mall = salj ? C.SALJMEJL : (C.MALLAR[l.publikation] || C.MALLAR.HO);
     var namn = String(l.kontaktNamn || '').trim();
     var personer = C.PERSONER || {};

@@ -209,3 +209,8 @@ td.lage { width: 16px; padding: 0; }
 .lage-meny button:hover, .lage-meny button[aria-checked="true"] { background: var(--yta2); font-weight: 600; }
 .lage-meny .prov { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid var(--kant); }
 .lage-etikett { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff; vertical-align: 1px; }
+
+/* Tackat nej */
+.nej-etikett { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #FBE3E3; color: var(--rod); border: 1px solid #E8B4B4; vertical-align: 1px; white-space: nowrap; }
+td.nej-cell { background: #FCF1F1; }
+tr.avvisad td:not(.nej-cell) { opacity: .5; }
