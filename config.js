@@ -106,8 +106,7 @@ window.CONFIG = {
   ],
 
   SALJMEJL: {
-    // {amnesrad}: "Vi skrev om er på <publikation>", eller en allmän rad om artikel saknas
-    amne: '{amnesrad}',
+    amne: 'Synas mer i media?',
     text: SALJTEXT
   },
 
