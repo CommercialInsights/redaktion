@@ -585,6 +585,18 @@
     return dagar === 0 ? 'idag' : dagar === 1 ? 'igår' : 'nyligen';
   }
 
+  // Mötesförslag nästa vecka, t.ex. "tisdag 15 december kl. 10.00"
+  function motesTid(i) {
+    var t = (C.MOTESTIDER || [])[i];
+    if (!t) return '';
+    var MAN = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+    var DAG = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
+    var d = new Date(); d.setHours(12, 0, 0, 0);
+    var tillMandag = ((8 - d.getDay()) % 7) || 7;
+    d.setDate(d.getDate() + tillMandag + (t.dag - 1));
+    return DAG[d.getDay()] + ' ' + d.getDate() + ' ' + MAN[d.getMonth()] + ' kl. ' + t.tid;
+  }
+
   function mejla(l, salj) {
     if (!l) return;
     var mall = salj ? C.SALJMEJL : (C.MALLAR[l.publikation] || C.MALLAR.HO);
@@ -600,7 +612,12 @@
       rubrik: l.artikelRubrik || '', url: l.url || '', avsandare: state.namn,
       kollega: state.namn === 'Mikael' ? 'Kalle' : 'Mikael',
       publikation: (C.PUBLIKATIONER[l.publikation] || {}).namn || '',
-      nar: narText(l.publiceradDatum)
+      nar: narText(l.publiceradDatum),
+      artikelrad: salj && l.url
+        ? 'Vi skrev nyligen om ' + (l.foretag || 'er') + ' på ' + (((C.PUBLIKATIONER[l.publikation] || {}).namn) || 'en av våra sajter') +
+          (l.artikelRubrik ? ': "' + l.artikelRubrik + '"' : '') + ' (' + l.url + '). Det är därför jag hör av mig.\n\n'
+        : '',
+      tid1: motesTid(0), tid2: motesTid(1)
     };
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, k) { return ers[k] != null ? ers[k] : ''; }); };
     var till = encodeURIComponent(l.mejl || ''), amne = encodeURIComponent(fyll(mall.amne)), text = encodeURIComponent(fyll(mall.text));
