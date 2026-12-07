@@ -20,7 +20,7 @@ var MALLTEXT =
 // Säljmejl när du kontaktar potentiella kunder (knappen "Säljmejl" i Leads).
 // {halsning} blir "Hej Anna," eller bara "Hej," om förnamn saknas.
 // {artikelrad} blir en mening om artikeln vi skrev (tom om leaden saknar artikellänk).
-// {tid1} och {tid2} blir två förslag nästa vecka, se MOTESTIDER nedan.
+// {tid1} och {tid2} kan användas för två konkreta mötestider nästa vecka, se MOTESTIDER nedan.
 var SALJTEXT =
   '{halsning}\n\n' +
   '{artikelrad}' +
@@ -33,7 +33,8 @@ var SALJTEXT =
   '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
   '• Lokalpolitiker.se – branschtidningen för kommun- och regionpolitiker i hela Sverige\n' +
   '• DagensRapport.se – samlar rapporterna som produceras i Sverige och gör om dem till snabba och lättbegripliga insikter\n\n' +
-  'Har du 20 minuter för ett kort samtal, till exempel {tid1} eller {tid2}? Föreslå gärna en annan tid om ingen av dem passar.\n\n' +
+  'Via LinkedIn når vi dessutom ut till specifika yrkesmålgrupper, så att rätt läsare ser innehållet.\n\n' +
+  'Har du 20 minuter för ett kort samtal någon gång nästa vecka?\n\n' +
   'Vänliga hälsningar\n' +
   '{avsandareFullt}\n' +
   'Commercial Insights Sweden AB\n' +
