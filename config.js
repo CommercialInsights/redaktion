@@ -76,7 +76,9 @@ window.CONFIG = {
   LAGEN: [
     { namn: 'Pågående jobb', farg: '#2F8F5B', bg: '#E6F4EC' },
     { namn: 'Möte bokat', farg: '#2B6CB0', bg: '#E7F0FA' },
-    { namn: 'Offert skickad', farg: '#D97A16', bg: '#FCEEDD' }
+    { namn: 'Offert skickad', farg: '#D97A16', bg: '#FCEEDD' },
+    // Röd markering: har inte svarat alls (räknas inte som aktiv)
+    { namn: 'Inget svar', farg: '#C53030', bg: '#FDECEC', passiv: true }
   ],
   SALJARE: ['Mikael', 'Kalle', 'Andreas', 'Johan'],
   KUNDMEJL: {

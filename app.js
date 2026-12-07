@@ -12,7 +12,7 @@
     namn: lasLokalt(LS_NAMN),
     data: { artiklar: [], leads: [], varma: [], kunder: [] },
     flik: 'plan',
-    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, underlag: 'alla', kundSok: '' },
+    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, ingetSvar: false, underlag: 'alla', kundSok: '' },
     laddar: false
   };
   try { Object.assign(state.filter, JSON.parse(lasLokalt(LS_FILTER) || '{}')); } catch (e) {}
@@ -290,6 +290,7 @@
     if (state.flik === 'leads') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>';
     if (state.flik === 'kunder') {
       html += '<button type="button" class="chip" data-vaxla="aktiva" aria-pressed="' + f.aktiva + '">Aktiva</button>' +
+        '<button type="button" class="chip" data-vaxla="ingetSvar" aria-pressed="' + f.ingetSvar + '">Inget svar</button>' +
         '<button type="button" class="chip" data-vaxla="bearbetas" aria-pressed="' + f.bearbetas + '">Bearbetas nu</button>' +
         '<button type="button" class="chip" data-vaxla="ejRapport" aria-pressed="' + f.ejRapport + '">Rapport ej skickad</button>' +
         '<select class="chip" data-valj="underlag" aria-label="Underlag"><option value="alla">Allt underlag</option>' +
@@ -1046,7 +1047,8 @@
       if (f.pub !== 'alla' && String(k.kanal || '').indexOf(f.pub) !== 0) return false;
       if (f.mina && String(k.saljare || '').indexOf(state.namn) < 0) return false;
       if (f.bearbetas && !k.bearbetas) return false;
-      if (f.aktiva && !lageAv(k.lage)) return false;
+      if (f.aktiva && !(lageAv(k.lage) && !lageAv(k.lage).passiv)) return false;
+      if (f.ingetSvar && k.lage !== 'Inget svar') return false;
       if (f.ejRapport && !(k.skickaRapport && !k.rapportSkickad)) return false;
       if (f.underlag !== 'alla' && k.underlag !== f.underlag) return false;
       if (sok && [k.kund, k.kontakt, k.medverkan, k.notering].join(' ').toLowerCase().indexOf(sok) < 0) return false;
