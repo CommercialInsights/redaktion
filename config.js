@@ -25,16 +25,16 @@ var SALJTEXT =
   '{halsning}\n\n' +
   '{artikelrad}' +
   'Jag heter {avsandareFullt} och driver Commercial Insights tillsammans med min kollega {kollegaFullt}. ' +
-  'Vi hjälper företag att synas genom både förtjänt och köpt media:\n\n' +
-  'Förtjänt: via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och pitchar dem till över 130 redaktioner. ' +
+  'Vi hjälper företag att synas på två sätt:\n\n' +
+  'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och pitchar dem till över 130 redaktioner. ' +
   'Efter en fast uppstartsavgift betalar ni bara för artiklar som faktiskt publiceras.\n\n' +
-  'Köpt: vi erbjuder annonser, native-artiklar eller partnerskap på de fyra nyhetsplattformar vi driver:\n\n' +
-  '• Hallbaromstallning.se – näringslivets gröna omställning, från idé till genomförande\n' +
+  'Köpt media: Annonser, native-artiklar och partnerskap på våra fyra nyhetssajter:\n\n' +
+  '• Hallbaromstallning.se – näringslivets gröna omställning\n' +
   '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
-  '• Lokalpolitiker.se – branschtidningen för kommun- och regionpolitiker i hela Sverige\n' +
-  '• DagensRapport.se – samlar rapporterna som produceras i Sverige och gör om dem till snabba och lättbegripliga insikter\n\n' +
-  'Via LinkedIn når vi dessutom ut till specifika yrkesmålgrupper, så att rätt läsare ser innehållet.\n\n' +
-  'Har du 20 minuter för ett kort samtal någon gång nästa vecka?\n\n' +
+  '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
+  '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
+  'Via LinkedIn når vi dessutom specifika yrkesmålgrupper, så att innehållet hamnar hos rätt läsare.\n\n' +
+  'Jag tar gärna ett kort möte nästa vecka och berättar hur vi jobbar, om du har tid?\n\n' +
   'Vänliga hälsningar\n' +
   '{avsandareFullt}\n' +
   'Commercial Insights Sweden AB\n' +
@@ -106,7 +106,8 @@ window.CONFIG = {
   ],
 
   SALJMEJL: {
-    amne: 'Synas i media – förtjänt och köpt | Commercial Insights',
+    // {amnesrad}: "Vi skrev om er på <publikation>", eller en allmän rad om artikel saknas
+    amne: '{amnesrad}',
     text: SALJTEXT
   },
 

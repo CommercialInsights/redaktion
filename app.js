@@ -617,6 +617,9 @@
         ? 'Vi skrev nyligen om ' + (l.foretag || 'er') + ' på ' + (((C.PUBLIKATIONER[l.publikation] || {}).namn) || 'en av våra sajter') +
           (l.artikelRubrik ? ': "' + l.artikelRubrik + '"' : '') + ' (' + l.url + '). Det är därför jag hör av mig.\n\n'
         : '',
+      amnesrad: l.url && C.PUBLIKATIONER[l.publikation]
+        ? 'Vi skrev om er på ' + C.PUBLIKATIONER[l.publikation].namn
+        : 'Synas i media – förtjänt och köpt | Commercial Insights',
       tid1: motesTid(0), tid2: motesTid(1)
     };
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, k) { return ers[k] != null ? ers[k] : ''; }); };
