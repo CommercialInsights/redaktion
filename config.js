@@ -95,7 +95,9 @@ window.CONFIG = {
   //   {kollega} = Kalle om Mikael skickar, annars Mikael
   // Fullständigt namn och telefon i säljmejlets signatur
   PERSONER: {
-    Mikael: { namn: 'Mikael Stange', telefon: '0709540850' },
+    // mejl = Gmail-kontot som mejlutkasten öppnas i (annars Chromes förvalda konto)
+    Mikael: { namn: 'Mikael Stange', telefon: '0709540850', mejl: 'mikael@commercialinsights.se' },
+    Andreas: { mejl: 'andreas@commercialinsights.se' },
     Kalle: { namn: 'Kalle Dixelius', telefon: '' }
   },
 

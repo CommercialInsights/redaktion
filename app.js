@@ -597,6 +597,12 @@
     return DAG[d.getDay()] + ' ' + d.getDate() + ' ' + MAN[d.getMonth()] + ' kl. ' + t.tid;
   }
 
+  // Öppna Gmail i avsändarens jobbkonto (PERSONER.<namn>.mejl i config.js)
+  function gmailKonto() {
+    var p = (C.PERSONER || {})[state.namn] || {};
+    return p.mejl ? 'authuser=' + encodeURIComponent(p.mejl) + '&' : '';
+  }
+
   function mejla(l, salj) {
     if (!l) return;
     var mall = salj ? C.SALJMEJL : (C.MALLAR[l.publikation] || C.MALLAR.HO);
@@ -625,7 +631,7 @@
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, k) { return ers[k] != null ? ers[k] : ''; }); };
     var till = encodeURIComponent(l.mejl || ''), amne = encodeURIComponent(fyll(mall.amne)), text = encodeURIComponent(fyll(mall.text));
     var val = lasLokalt(LS_MEJL) || 'gmail';
-    if (val === 'gmail') window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + till + '&su=' + amne + '&body=' + text, '_blank', 'noopener');
+    if (val === 'gmail') window.open('https://mail.google.com/mail/?' + gmailKonto() + 'view=cm&fs=1&to=' + till + '&su=' + amne + '&body=' + text, '_blank', 'noopener');
     else if (val === 'outlook') window.open('https://outlook.office.com/mail/deeplink/compose?to=' + till + '&subject=' + amne + '&body=' + text, '_blank', 'noopener');
     else window.location.href = 'mailto:' + till + '?subject=' + amne + '&body=' + text;
     if (!l.mejlat) {
@@ -1268,7 +1274,7 @@
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, n) { return ers[n] != null ? ers[n] : ''; }); };
     var till = encodeURIComponent(k.mejl || ''), amne = encodeURIComponent(fyll(mall.amne)), text = encodeURIComponent(fyll(mall.text));
     var val = lasLokalt(LS_MEJL) || 'gmail';
-    if (val === 'gmail') window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + till + '&su=' + amne + '&body=' + text, '_blank', 'noopener');
+    if (val === 'gmail') window.open('https://mail.google.com/mail/?' + gmailKonto() + 'view=cm&fs=1&to=' + till + '&su=' + amne + '&body=' + text, '_blank', 'noopener');
     else if (val === 'outlook') window.open('https://outlook.office.com/mail/deeplink/compose?to=' + till + '&subject=' + amne + '&body=' + text, '_blank', 'noopener');
     else window.location.href = 'mailto:' + till + '?subject=' + amne + '&body=' + text;
     if (k.senasteAktivitet !== idag()) {
