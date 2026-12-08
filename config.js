@@ -18,7 +18,7 @@ var MALLTEXT_HO = mallText(
   'Vi driver också DagensMedarbetare.se, DagensRapport.se och Lokalpolitiker.se.');
 
 var MALLTEXT_DM = mallText(
-  'På DagensMedarbetare.se, där vi skrev om er, når ni beslutsfattare inom HR och arbetsliv, bland annat med annonser, native-artiklar och partnerskap. ' +
+  'På DagensMedarbetare.se, där vi skrev om er, når ni HR-chefer och andra som arbetar med HR, men också medarbetare i alla typer av roller. Där kan ni synas bland annat med annonser, native-artiklar och partnerskap. ' +
   'Vi driver också Hallbaromstallning.se, DagensRapport.se och Lokalpolitiker.se.');
 
 var MALLTEXT_DR = mallText(
@@ -122,7 +122,7 @@ window.CONFIG = {
     koptmedia: {
       HO: 'Köpt media: Annonser, native-artiklar och partnerskap på Hallbaromstallning.se, där ni når beslutsfattare inom industri, transport och logistik. ' +
         'Vi driver också DagensMedarbetare.se, DagensRapport.se och Lokalpolitiker.se.',
-      DM: 'Köpt media: Annonser, native-artiklar och partnerskap på DagensMedarbetare.se, där ni når beslutsfattare inom HR och arbetsliv. ' +
+      DM: 'Köpt media: Annonser, native-artiklar och partnerskap på DagensMedarbetare.se, där ni når HR-chefer och andra som arbetar med HR, men också medarbetare i alla typer av roller. ' +
         'Vi driver också Hallbaromstallning.se, DagensRapport.se och Lokalpolitiker.se.',
       DR: 'Köpt media: Annonser, native-artiklar och partnerskap på DagensRapport.se, där vi gör om rapporterna som produceras i Sverige till snabba insikter. ' +
         'Vi driver också Hallbaromstallning.se, DagensMedarbetare.se och Lokalpolitiker.se.',
