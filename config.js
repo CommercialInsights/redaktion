@@ -7,7 +7,7 @@ var MALLTEXT =
   'Jag och min kollega {kollegaFullt} hjälper företag att synas genom både förtjänt och köpt media. ' +
   'Via vår PR-modell Publicerat (publicerat.se) pitchar vi nyhetsvinklar till över 130 redaktioner, och ni betalar bara för det som faktiskt publiceras. ' +
   'Vi erbjuder också annonser, native-artiklar och partnerskap på våra fyra nyhetssajter:\n\n' +
-  '• Hallbaromstallning.se – näringslivets gröna omställning\n' +
+  '• Hallbaromstallning.se – omställning inom industri, transport och logistik\n' +
   '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
   '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
   '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
@@ -27,7 +27,7 @@ var SALJTEXT =
   'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och pitchar dem till över 130 redaktioner. ' +
   'Efter en fast uppstartsavgift betalar ni bara för artiklar som faktiskt publiceras.\n\n' +
   'Köpt media: Annonser, native-artiklar och partnerskap på våra fyra nyhetssajter:\n\n' +
-  '• Hallbaromstallning.se – näringslivets gröna omställning\n' +
+  '• Hallbaromstallning.se – omställning inom industri, transport och logistik\n' +
   '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
   '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
   '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
