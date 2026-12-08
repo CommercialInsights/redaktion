@@ -12,7 +12,7 @@
     namn: lasLokalt(LS_NAMN),
     data: { artiklar: [], leads: [], varma: [], kunder: [] },
     flik: 'plan',
-    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, tackatNej: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, ingetSvar: false, underlag: 'alla', kundSok: '' },
+    filter: { pub: 'alla', doljKlara: false, ejMeddelade: false, tackatNej: false, mina: false, status: 'alla', sortering: 'status', bearbetas: false, ejRapport: false, aktiva: false, ingetSvar: false, underlag: 'alla', kundSok: '', psajt: 'alla', doljMejlade: false, psort: 'datum' },
     laddar: false
   };
   try { Object.assign(state.filter, JSON.parse(lasLokalt(LS_FILTER) || '{}')); } catch (e) {}
@@ -190,6 +190,8 @@
     return api('list').then(function (svar) {
       state.data = svar.data;
       if (!state.data.kunder) state.data.kunder = [];
+      if (!state.data.prospekt) state.data.prospekt = [];
+      if (!state.data.sparr) state.data.sparr = [];
       synk('ok', 'Synkat ' + new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }));
       rita();
     }).catch(function (e) {
@@ -263,7 +265,7 @@
 
   function lasFlikFranHash() {
     var h = (location.hash || '#plan').slice(1);
-    state.flik = ['plan', 'leads', 'dr', 'varma', 'kunder'].indexOf(h) >= 0 ? h : 'plan';
+    state.flik = ['plan', 'leads', 'dr', 'prospekt', 'varma', 'kunder'].indexOf(h) >= 0 ? h : 'plan';
   }
   window.addEventListener('hashchange', function () { lasFlikFranHash(); rita(); });
 
@@ -272,6 +274,21 @@
   function ritaFilter() {
     var f = state.filter;
     var html = '';
+    if (state.flik === 'prospekt') {
+      ['alla', 'HO', 'DM', 'Övrigt'].forEach(function (s) {
+        var info = C.PUBLIKATIONER[s];
+        html += '<button type="button" class="chip" data-psajt="' + s + '" aria-pressed="' + (f.psajt === s) + '">' +
+          (info ? '<span class="ruta" style="background:' + info.farg + '"></span>' : '') + (s === 'alla' ? 'Alla' : s) + '</button>';
+      });
+      html += '<span class="skiljare" aria-hidden="true"></span>' +
+        '<button type="button" class="chip" data-vaxla="doljMejlade" aria-pressed="' + f.doljMejlade + '">Dölj mejlade</button>' +
+        '<select class="chip" data-valj="psort" aria-label="Sortera"><option value="datum"' + (f.psort === 'datum' ? ' selected' : '') + '>Sortera: senaste</option>' +
+        '<option value="synlighet"' + (f.psort === 'synlighet' ? ' selected' : '') + '>Sortera: synlighet</option></select>';
+      $('#filter').innerHTML = html;
+      $('#handlingar').innerHTML = '<button type="button" class="knapp" id="knapp-uppdatera">Uppdatera</button>' +
+        '<button type="button" class="knapp primar" id="knapp-hamtaprospekt">Hämta nya nu</button>';
+      return;
+    }
     if (state.flik !== 'dr') {
       html += '<button type="button" class="chip" data-pub="alla" aria-pressed="' + (f.pub === 'alla') + '">Alla</button>';
       Object.keys(C.PUBLIKATIONER).forEach(function (p) {
@@ -322,6 +339,7 @@
     var b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.pub) state.filter.pub = b.dataset.pub;
+    if (b.dataset.psajt) state.filter.psajt = b.dataset.psajt;
     if (b.dataset.vaxla) state.filter[b.dataset.vaxla] = !state.filter[b.dataset.vaxla];
     sparaFilter();
     rita();
@@ -335,6 +353,13 @@
     if (b.id === 'knapp-uppdatera') hamtaAllt();
     if (b.id === 'knapp-nykund') oppnaKund(null);
     if (b.id === 'knapp-kundimport') oppnaKundImport();
+    if (b.id === 'knapp-hamtaprospekt') {
+      b.disabled = true; b.textContent = 'Hämtar… (upp till en minut)';
+      api('hamtaProspekt').then(function (svar) {
+        toast(svar.nya ? svar.nya + ' nya pressmeddelanden' : 'Inga nya pressmeddelanden just nu');
+        return hamtaAllt(true);
+      }).catch(function (err) { toast(err.message, true); }).then(function () { ritaFilter(); });
+    }
   });
 
   // Sök på Kunder-fliken: ritar bara om tabellen så att fokus stannar i fältet
@@ -364,11 +389,14 @@
     var drAntal = state.data.leads.filter(function (l) { return l.publikation === 'DR'; }).length;
     $('#antal-leads').textContent = state.data.leads.length - drAntal ? '· ' + (state.data.leads.length - drAntal) : '';
     $('#antal-dr').textContent = drAntal ? '· ' + drAntal : '';
+    var pAntal = (state.data.prospekt || []).filter(function (p) { return !p.mejlat && !p.tillLeads; }).length;
+    $('#antal-prospekt').textContent = pAntal ? '· ' + pAntal : '';
     $('#antal-varma').textContent = state.data.varma.length ? '· ' + state.data.varma.length : '';
     $('#antal-kunder').textContent = state.data.kunder.length ? '· ' + state.data.kunder.length : '';
     ritaFilter();
     if (state.flik === 'plan') ritaPlan();
     else if (state.flik === 'leads' || state.flik === 'dr') ritaLeads();
+    else if (state.flik === 'prospekt') ritaProspekt();
     else if (state.flik === 'kunder') ritaKunder();
     else ritaVarma();
   }
@@ -483,6 +511,7 @@
     if (t.dataset.steg) {
       andra('varma', t.dataset.steg, { steg: t.value });
     }
+    if (t.dataset.pbock) andra('prospekt', t.dataset.pbock, { mejlat: t.checked });
     if (t.dataset.kundbock) {
       var ko = {}; ko[t.dataset.falt] = t.checked;
       if (t.dataset.falt === 'rapportSkickad' && t.checked) ko.skickaRapport = true;
@@ -491,7 +520,7 @@
   });
 
   $('#innehall').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-redigera],[data-tillleads],[data-leadred],[data-tillvarm],[data-varmred],[data-mejl],[data-saljmejl],[data-logga],[data-taborta],[data-tabortl],[data-kundred],[data-kundmejl],[data-tabortk],[data-tillkund],[data-notera],[data-lageval]');
+    var b = e.target.closest('[data-redigera],[data-tillleads],[data-leadred],[data-tillvarm],[data-varmred],[data-mejl],[data-saljmejl],[data-logga],[data-taborta],[data-tabortl],[data-kundred],[data-kundmejl],[data-tabortk],[data-tillkund],[data-notera],[data-lageval],[data-pmejl],[data-pleads],[data-psparr],[data-pdolj]');
     if (!b) return;
     if (b.dataset.redigera) oppnaArtikel(hitta('artiklar', b.dataset.redigera));
     if (b.dataset.logga) oppnaArtikel(hitta('artiklar', b.dataset.logga));
@@ -508,6 +537,12 @@
     if (b.dataset.lageval) { e.stopPropagation(); visaLageMeny(b, b.dataset.lageval); }
     if (b.dataset.tabortk) { var tk = hitta('kunder', b.dataset.tabortk); taBortMedAngra('kunder', b.dataset.tabortk, (tk && tk.kund ? tk.kund : 'Kunden') + ' är borttagen'); }
     if (b.dataset.tillkund) tillKund(b.dataset.tillkund, b);
+    if (b.dataset.pmejl) mejlaProspekt(hitta('prospekt', b.dataset.pmejl));
+    if (b.dataset.pleads) prospektTillLeads(b.dataset.pleads, b);
+    if (b.dataset.pdolj) { var pid = b.dataset.pdolj; andra('prospekt', pid, { dold: true }).then(function () {
+      state.data.prospekt = state.data.prospekt.filter(function (p) { return String(p.id) !== String(pid); }); rita();
+    }); }
+    if (b.dataset.psparr) sparraBolag(hitta('prospekt', b.dataset.psparr));
     if (b.dataset.tabortl) { var tl = hitta('leads', b.dataset.tabortl); taBortMedAngra('leads', b.dataset.tabortl, 'Leaden ' + ((tl && tl.foretag) || '') + ' är borttagen'); }
   });
 
@@ -643,7 +678,7 @@
   }
   var EJ_VAR_LANK = 'Länken går inte till Hållbar Omställning, Dagens Medarbetare eller Dagens Rapport. Använd länken till vår artikel, inte till pressmeddelandet.';
 
-  function mejla(l, salj) {
+  function mejla(l, salj, tabell) {
     if (!l) return;
     var nej = l.avvisad ? l : tackatNejFor(l.foretag, l.mejl, l.id);
     if (nej && !confirm((nej.kontaktNamn || nej.foretag || 'Kontakten') + ' på ' + (nej.foretag || 'bolaget') + ' tackade nej ' + String(nej.avvisad).slice(0, 10) + '. Mejla ändå?')) return;
@@ -655,7 +690,7 @@
     var fornamn = namn.split(/\s+/)[0] || '';
     var ers = {
       fornamn: fornamn, namn: namn, foretag: l.foretag || '',
-      halsning: fornamn ? 'Hej ' + fornamn + ',' : 'Hej,',
+      halsning: fornamn ? 'Hej ' + fornamn + ',' : 'Hej,', inledning: l.inledning || '',
       avsandareFullt: jag.namn || state.namn, kollegaFullt: kol.namn || kollegaKort, telefon: jag.telefon || '',
       rubrik: l.artikelRubrik || '', url: l.url || '', avsandare: state.namn,
       kollega: state.namn === 'Mikael' ? 'Kalle' : 'Mikael',
@@ -678,7 +713,7 @@
     else window.location.href = 'mailto:' + till + '?subject=' + amne + '&body=' + text;
     if (!l.mejlat) {
       setTimeout(function () {
-        if (salj) { if (confirm('Bocka i Mejlat för ' + (l.foretag || 'leaden') + '?')) andra('leads', l.id, { mejlat: true }); }
+        if (salj) { if (confirm('Bocka i Mejlat för ' + (l.foretag || 'leaden') + '?')) andra(tabell || 'leads', l.id, { mejlat: true }); }
         else if (confirm('Bocka i Mejlat och Meddelad för ' + (l.foretag || 'leaden') + '?')) andra('leads', l.id, { mejlat: true, meddelad: true });
       }, 800);
     }
@@ -1097,6 +1132,124 @@
     }).catch(function (err) { toast(err.message, true); });
   });
 
+
+  /* ----- Prospekt ----- */
+
+  // Delar upp kontaktavsnittet i personer och tolkar var och en
+  function kontakterUrText(text) {
+    var rader = String(text || '').split('\n').filter(Boolean);
+    if (rader.length && /^(kontakt|för |mer info|ytterligare|for |media|press|frågor|vid frågor)/i.test(rader[0]) && !/@/.test(rader[0])) rader.shift();
+    var grupper = [], aktuell = [];
+    rader.forEach(function (r) {
+      var nyPerson = !/@|\d{3}|:/.test(r) && aktuell.some(function (x) { return /@|\d{3}/.test(x); });
+      if (nyPerson) { grupper.push(aktuell); aktuell = []; }
+      aktuell.push(r);
+    });
+    if (aktuell.length) grupper.push(aktuell);
+    return grupper.map(function (g) { return window.tolkaKontakt(g.join('\n')); })
+      .filter(function (k) { return k.namn || k.mejl; });
+  }
+  function basKontakt(p) {
+    var lista = kontakterUrText(p.kontaktText);
+    return lista.filter(function (k) { return k.mejl && /press|kommunikat|media|marknad|\bpr\b|information/i.test(k.roll); })[0] ||
+      lista.filter(function (k) { return k.mejl; })[0] || lista[0] || {};
+  }
+  var SYNL_ORDNING = { 'Aktiv men syns lite': 0, 'Syns lite': 1, 'Tyst': 2, '': 3, 'Syns mycket': 4 };
+
+  function ritaProspekt() {
+    var f = state.filter;
+    var alla = state.data.prospekt || [];
+    var lista = alla.filter(function (p) {
+      if (f.psajt !== 'alla' && p.sajt !== f.psajt) return false;
+      if (f.doljMejlade && (p.mejlat || p.tillLeads)) return false;
+      return true;
+    });
+    lista.sort(function (a, b) {
+      if (f.psort === 'synlighet') {
+        var s = (SYNL_ORDNING[a.synlighet || ''] || 0) - (SYNL_ORDNING[b.synlighet || ''] || 0);
+        if (s) return s;
+      }
+      return String(b.datum).localeCompare(String(a.datum)) || String(b.skapad).localeCompare(String(a.skapad));
+    });
+    var html = '<div class="siffror">' +
+      siffra('Prospekt', alla.length, 'senaste 30 dagarna') +
+      siffra('HO', alla.filter(function (p) { return p.sajt === 'HO'; }).length) +
+      siffra('DM', alla.filter(function (p) { return p.sajt === 'DM'; }).length) +
+      siffra('Aktiv men syns lite', alla.filter(function (p) { return p.synlighet === 'Aktiv men syns lite'; }).length) +
+      siffra('Mejlade', alla.filter(function (p) { return p.mejlat; }).length) +
+      '</div>';
+    var rader = lista.map(function (p) {
+      var k = basKontakt(p);
+      var antalK = kontakterUrText(p.kontaktText).length;
+      var etikett = finnsKund(p.bolag) ? ' <span class="klart-markering">Kund</span>'
+        : finnsLead(p.bolag) ? ' <span class="klart-markering">Lead</span>' : '';
+      var sajt = C.PUBLIKATIONER[p.sajt] ? pubBadge(p.sajt) : '<span class="underrad">Övrigt</span>';
+      var synl = p.synlighet ? '<strong style="font-size:13px">' + esc(p.synlighet) + '</strong>' : '<span class="underrad">–</span>';
+      var nyh = (p.nyhetsAntal === '' || p.nyhetsAntal == null) ? '?' : esc(p.nyhetsAntal);
+      return '<tr' + (p.mejlat || p.tillLeads ? ' class="klar"' : '') + '>' +
+        '<td class="c"><input type="checkbox" data-pbock="' + esc(p.id) + '"' + (p.mejlat ? ' checked' : '') + ' aria-label="Mejlat"></td>' +
+        '<td class="bolag"><strong>' + esc(p.bolag || '(bolag)') + '</strong>' + hemsidaLank(p.bolag, k.mejl) + etikett +
+          '<div class="underrad"' + (p.kontaktText ? ' title="' + esc(p.kontaktText) + '"' : '') + '>' +
+          (k.namn || k.mejl ? esc([k.namn || k.mejl, k.roll].filter(Boolean).join(', ')) + (antalK > 1 ? ' · +' + (antalK - 1) : '') : 'Ingen kontakt hittad') + '</div></td>' +
+        '<td class="artikel"><div class="underrad" style="margin-bottom:3px">' + sajt + ' <span class="mono">' + kortDatum(p.datum) + '</span> · ' + esc(p.kalla || '') + '</div>' +
+          '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.rubrik) + ' ↗</a></td>' +
+        '<td>' + synl + '<div class="underrad">' + esc(p.pmAntal || 0) + ' pressmedd. · ' + nyh + ' nyheter</div></td>' +
+        '<td style="white-space:nowrap"><div class="knapprad" style="gap:6px;flex-wrap:nowrap">' +
+          '<button type="button" class="knapp liten" data-pmejl="' + esc(p.id) + '"' + (k.mejl ? '' : ' title="Mejladress saknas"') + '>Säljmejl</button>' +
+          (p.tillLeads ? '<span class="klart-markering">Lead ✓</span>' : '<button type="button" class="knapp liten" data-pleads="' + esc(p.id) + '">→ Leads</button>') +
+          '<button type="button" class="knapp liten" data-psparr="' + esc(p.id) + '" title="Dölj alla pressmeddelanden från bolaget, även framöver">Spärra bolag</button>' +
+          '<button type="button" class="knapp liten fara" data-pdolj="' + esc(p.id) + '" aria-label="Dölj" title="Dölj">×</button></div></td>' +
+        '</tr>';
+    }).join('');
+    html += '<div class="tabellram" style="margin-top:16px"><table><thead><tr>' +
+      '<th class="c">Mejlat</th><th>Bolag / kontakt</th><th>Pressmeddelande</th>' +
+      '<th title="Pressmeddelanden senaste 90 dagarna och nyhetsartiklar senaste 30 dagarna (Google Nyheter, ungefärligt)">Synlighet</th><th><span class="dold">Åtgärder</span></th>' +
+      '</tr></thead><tbody>' + (rader || '<tr><td colspan="5" class="tom">Inga prospekt än. Insamlingen hämtar nya pressmeddelanden var 30:e minut, eller tryck <strong>Hämta nya nu</strong>.</td></tr>') +
+      '</tbody></table></div>';
+    $('#innehall').innerHTML = html;
+  }
+
+  function finnsLead(namn) {
+    var n = normNamn(namn);
+    return !!n && state.data.leads.some(function (l) { return normNamn(l.foretag) === n; });
+  }
+
+  function mejlaProspekt(p) {
+    if (!p) return;
+    var k = basKontakt(p);
+    mejla({ id: p.id, foretag: p.bolag, kontaktNamn: k.namn || '', mejl: k.mejl || '', url: p.url, mejlat: p.mejlat,
+      inledning: 'Såg ert pressmeddelande om "' + p.rubrik + '" (' + p.url + ').\n\n' }, true, 'prospekt');
+  }
+
+  function prospektTillLeads(id, knapp) {
+    var p = hitta('prospekt', id);
+    if (!p) return;
+    knapp.disabled = true;
+    var k = basKontakt(p);
+    api('add', { tabell: 'leads', rad: {
+      publikation: '', artikelRubrik: p.rubrik, url: p.url, publiceradDatum: p.datum, foretag: p.bolag,
+      kontaktNamn: k.namn || '', kontaktRoll: k.roll || '', mejl: k.mejl || '', telefon: k.telefon || '',
+      mejlat: !!p.mejlat, ansvarig: state.namn, anteckning: 'Från Prospekt (' + (p.kalla || '') + ')'
+    } }).then(function (svar) {
+      state.data.leads.push(svar.rad);
+      return andra('prospekt', id, { tillLeads: true });
+    }).then(function () { toast(p.bolag + ' är tillagd i Leads'); })
+      .catch(function (err) { knapp.disabled = false; toast(err.message, true); });
+  }
+
+  function sparraBolag(p) {
+    if (!p || !p.bolag) return;
+    if (!confirm('Spärra ' + p.bolag + '? Pressmeddelanden från bolaget visas inte längre i Prospekt.')) return;
+    var n = normNamn(p.bolag);
+    var dolda = state.data.prospekt.filter(function (x) { return normNamn(x.bolag) === n; });
+    state.data.prospekt = state.data.prospekt.filter(function (x) { return normNamn(x.bolag) !== n; });
+    rita();
+    api('add', { tabell: 'sparr', rad: { bolag: p.bolag } }).then(function (svar) {
+      state.data.sparr.push(svar.rad);
+      return Promise.all(dolda.map(function (x) { return api('update', { tabell: 'prospekt', id: x.id, andringar: { dold: true } }); }));
+    }).then(function () { toast(p.bolag + ' är spärrat'); })
+      .catch(function (err) { toast(err.message, true); });
+  }
 
   /* ----- Kunder ----- */
 

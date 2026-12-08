@@ -41,11 +41,20 @@ var TABELLER = {
       'senasteAktivitet', 'medverkan', 'notering', 'artikelUrler', 'sajtbesok', 'linkedinVisningar',
       'skickaRapport', 'rapportSkickad', 'bearbetas', 'belopp', 'nastaSteg', 'nastaDatum', 'uppdaterad',
       'lage']
+  },
+  prospekt: {
+    flik: 'Prospekt',
+    kolumner: ['id', 'skapad', 'kalla', 'datum', 'rubrik', 'url', 'bolag', 'sajt', 'kontaktText',
+      'pmAntal', 'nyhetsAntal', 'synlighet', 'mejlat', 'tillLeads', 'dold', 'uppdaterad']
+  },
+  sparr: {
+    flik: 'Spärrlista',
+    kolumner: ['id', 'skapad', 'bolag', 'uppdaterad']
   }
 };
 
 // Kolumner som lagras som sant/falskt
-var BOOL = ['klar', 'tillLeads', 'meddelad', 'linkedin', 'ringt', 'mejlat', 'varm', 'skickaRapport', 'rapportSkickad', 'bearbetas'];
+var BOOL = ['dold', 'klar', 'tillLeads', 'meddelad', 'linkedin', 'ringt', 'mejlat', 'varm', 'skickaRapport', 'rapportSkickad', 'bearbetas'];
 
 var DOMANER = {
   'hallbaromstallning.se': 'HO',
@@ -159,6 +168,7 @@ function hantera_(req) {
       case 'tillVarm': return svara_({ ok: true, rad: medLas_(function () { return tillVarm_(req.id, req.steg); }) });
       case 'hamta': return svara_({ ok: true, artiklar: hamtaMeta_(req.urls || []) });
       case 'publicera': return svara_(publicera_(req));
+      case 'hamtaProspekt': return svara_({ ok: true, nya: hamtaProspekt() });
       default: return svara_({ ok: false, fel: 'Okänd åtgärd' });
     }
   } catch (err) {
@@ -183,8 +193,8 @@ function flik_(tabell) {
   if (!t) throw new Error('Okänd tabell: ' + tabell);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(t.flik);
-  if (!sh && tabell === 'kunder') {
-    // Kunder-fliken skapas automatiskt första gången
+  if (!sh && (tabell === 'kunder' || tabell === 'prospekt' || tabell === 'sparr')) {
+    // Fliken skapas automatiskt första gången
     sh = ss.insertSheet(t.flik);
     sh.getRange(1, 1, 1, t.kolumner.length).setValues([t.kolumner]).setFontWeight('bold');
     sh.setFrozenRows(1);
@@ -216,7 +226,11 @@ function lasRader_(tabell) {
 
 function listaAllt_() {
   try { gorAllaPublicerade_(); } catch (e) {}
-  return { artiklar: lasRader_('artiklar'), leads: lasRader_('leads'), varma: lasRader_('varma'), kunder: lasRader_('kunder') };
+  // Prospekt: bara de senaste 30 dagarna och inte dolda, så att sidan laddar snabbt
+  var grans = Utilities.formatDate(new Date(Date.now() - 30 * 86400000), 'Europe/Stockholm', 'yyyy-MM-dd');
+  var prospekt = lasRader_('prospekt').filter(function (p) { return !p.dold && String(p.datum || p.skapad) >= grans; });
+  return { artiklar: lasRader_('artiklar'), leads: lasRader_('leads'), varma: lasRader_('varma'), kunder: lasRader_('kunder'),
+    prospekt: prospekt, sparr: lasRader_('sparr') };
 }
 
 function tillCell_(k, v) {
@@ -522,4 +536,231 @@ function publicera_(req) {
     redaktion: redaktion,
     varningar: varningar
   };
+}
+
+
+/* ============================== PROSPEKT ============================== */
+/*
+ * Samlar in pressmeddelanden från Via TT och Cision som säljprospekt.
+ * Kör  startaProspekt  en gång: då hämtas pressmeddelanden var 30:e minut.
+ * Rapporter, insynshandel och stämmor sorteras bort (de går till DR).
+ * Stora bolag sorteras bort med PROSPEKT_SPARR nedan och fliken Spärrlista.
+ */
+
+var PROSPEKT_KALLOR = [
+  { namn: 'Via TT', rss: 'https://via.tt.se/rss/releases/latest' },
+  { namn: 'Cision', rss: 'https://news.cision.com/se/ListItems?format=rss' }
+];
+
+var PROSPEKT_MAX_PER_KORNING = 25;
+
+// Rubriker som sorteras bort (rapporter, börsmeddelanden m.m. – de hör till DR)
+var PROSPEKT_BORT = /delårsrapport|kvartalsrapport|bokslutskommuniké|årsredovisning|årsrapport|hållbarhetsrapport|halvårsrapport|interim report|quarterly report|annual report|year-end report|transaktion|ledande ställning|managers.? transactions|insyn|kallelse|årsstämma|bolagsstämma|annual general meeting|extra stämma|kommuniké från|återköp|share buy.?back|emission|teckningsoptio|teckningsperiod|flaggning|flagging|prospekt|listning|notering på|utdelning|dividend|antal aktier|aktier och röster|total number of shares|valberedning|nomination committee|kursutveckling|finansiell kalender|financial calendar|invites to|bjuder in till presentation|webcast/i;
+
+// Stora bolag vi inte har något att hämta hos. Fyll på här eller i fliken Spärrlista.
+var PROSPEKT_SPARR = ['Volvo', 'Ericsson', 'H&M', 'Hennes & Mauritz', 'Atlas Copco', 'Investor', 'ABB', 'AstraZeneca',
+  'Sandvik', 'SEB', 'Swedbank', 'Handelsbanken', 'Nordea', 'Essity', 'SCA', 'Skanska', 'SKF', 'Telia', 'Tele2',
+  'Hexagon', 'Assa Abloy', 'Alfa Laval', 'Epiroc', 'Boliden', 'SSAB', 'Electrolux', 'Husqvarna', 'Saab', 'Securitas',
+  'Kinnevik', 'Industrivärden', 'Getinge', 'Elekta', 'Swedish Match', 'Scania', 'Vattenfall', 'IKEA', 'Spotify',
+  'Ica', 'Coop', 'Axfood', 'Systembolaget', 'Postnord', 'SJ', 'Fortum', 'E.ON', 'Stora Enso', 'Holmen', 'Billerud',
+  'Trelleborg', 'Lifco', 'Indutrade', 'Nibe', 'Evolution', 'Embracer', 'Castellum', 'Fabege', 'Balder', 'Sagax',
+  'Wallenstam', 'Viking Line', 'Regeringskansliet', 'Polisen', 'Försvarsmakten', 'Skatteverket', 'Försäkringskassan'];
+
+var PROSPEKT_HO = /industri|transport|logistik|frakt|gods|hamn|åkeri|lastbil|järnväg|tåg|flyg|sjöfart|rederi|bygg|fastighet|anläggning|infrastruktur|energi|elnät|elektrifi|el-|vätgas|batteri|solcell|solpark|vindkraft|kärnkraft|fjärrvärme|klimat|utsläpp|koldioxid|hållbar|cirkulär|återvinn|återbruk|fossilfri|miljö|stål|cement|tillverk|fabrik|produktion|laddinfra|laddstation|elbil|biogas|drivmedel/i;
+var PROSPEKT_DM = /rekryter|anställ|ny vd|ny .{0,25}chef|utses till|utsedd|tillträder|utnämn|\bhr\b|medarbetar|arbetsmiljö|arbetsliv|arbetsplats|kompetens|personal|ledarskap|jobb|praktik|utbildning|lön|sjukfrånvaro|friskvård|arbetsgivar|employer|talang|kollektivavtal|varsel|nyanställ|ledningsgrupp|styrelse/i;
+
+/** Kör en gång: startar hämtningen var 30:e minut och hämtar direkt. */
+function startaProspekt() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'hamtaProspekt') ScriptApp.deleteTrigger(tr);
+  });
+  ScriptApp.newTrigger('hamtaProspekt').timeBased().everyMinutes(30).create();
+  var n = hamtaProspekt();
+  console.log('Prospekt startat. ' + n + ' nya pressmeddelanden hämtades.');
+}
+
+/** Stoppar den schemalagda hämtningen. */
+function stoppaProspekt() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'hamtaProspekt') ScriptApp.deleteTrigger(tr);
+  });
+}
+
+function hamtaProspekt() {
+  var f = flik_('prospekt');
+  var befintliga = {};
+  var perBolag = {};
+  var grans90 = Utilities.formatDate(new Date(Date.now() - 90 * 86400000), 'Europe/Stockholm', 'yyyy-MM-dd');
+  lasRader_('prospekt').forEach(function (p) {
+    befintliga[normUrl_(p.url)] = true;
+    if (String(p.datum) >= grans90) { var k = normBolag_(p.bolag); perBolag[k] = (perBolag[k] || 0) + 1; }
+  });
+  var sparr = PROSPEKT_SPARR.concat(lasRader_('sparr').map(function (s) { return s.bolag; })).map(normBolag_).filter(String);
+
+  // 1. Läs flödena
+  var poster = [];
+  PROSPEKT_KALLOR.forEach(function (k) {
+    try {
+      var r = UrlFetchApp.fetch(k.rss, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0 (CI Prospekt)' } });
+      if (r.getResponseCode() >= 400) { console.log(k.namn + ': svarade ' + r.getResponseCode()); return; }
+      var kanal = XmlService.parse(r.getContentText()).getRootElement().getChild('channel');
+      kanal.getChildren('item').forEach(function (it) {
+        var url = rensaUtm_(it.getChildText('link') || '');
+        var rubrik = rensa_(it.getChildText('title') || '');
+        if (!url || !rubrik || befintliga[normUrl_(url)]) return;
+        if (PROSPEKT_BORT.test(rubrik)) return;
+        var d = new Date(it.getChildText('pubDate') || Date.now());
+        poster.push({ kalla: k.namn, url: url, rubrik: rubrik, beskr: rensa_(String(it.getChildText('description') || '').replace(/<[^>]+>/g, ' ')),
+          datum: Utilities.formatDate(isNaN(d) ? new Date() : d, 'Europe/Stockholm', 'yyyy-MM-dd') });
+      });
+    } catch (e) { console.log(k.namn + ': ' + e.message); }
+  });
+
+  // 2. Läs varje pressmeddelande: bolag och kontakter
+  var nya = 0;
+  poster.slice(0, PROSPEKT_MAX_PER_KORNING).forEach(function (p) {
+    try {
+      var r = UrlFetchApp.fetch(p.url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (CI Prospekt)' } });
+      if (r.getResponseCode() >= 400) return;
+      var html = r.getContentText();
+      p.bolag = bolagUrSida_(html, p.url);
+      befintliga[normUrl_(p.url)] = true;
+      var nb = normBolag_(p.bolag);
+      if (nb && sparr.some(function (s) { return nb === s || nb.indexOf(s + ' ') === 0; })) return;
+
+      var text = htmlTillText_(html);
+      p.kontaktText = kontaktUrText_(text);
+      p.sajt = sajtFor_(p.rubrik + ' ' + p.beskr + ' ' + text.slice(0, 3000));
+
+      // Synlighet: pressmeddelanden senaste 90 dagarna och nyhetsträffar senaste 30 dagarna
+      perBolag[nb] = (perBolag[nb] || 0) + 1;
+      p.pmAntal = pmAntal_(p.url, perBolag[nb]);
+      p.nyhetsAntal = nyhetsAntal_(p.bolag);
+      p.synlighet = synlighet_(p.pmAntal, p.nyhetsAntal);
+
+      laggTill_('prospekt', { kalla: p.kalla, datum: p.datum, rubrik: p.rubrik, url: p.url, bolag: p.bolag, sajt: p.sajt,
+        kontaktText: p.kontaktText, pmAntal: p.pmAntal, nyhetsAntal: p.nyhetsAntal === null ? '' : p.nyhetsAntal,
+        synlighet: p.synlighet });
+      nya++;
+    } catch (e) { console.log(p.url + ': ' + e.message); }
+  });
+
+  rensaGamlaProspekt_();
+  return nya;
+}
+
+function rensaUtm_(u) {
+  return String(u).trim().replace(/[?&]utm_[^&]+/g, '').replace(/\?&/, '?').replace(/[?&]$/, '');
+}
+
+function normBolag_(s) {
+  return String(s || '').toLowerCase().replace(/\(publ\)/g, '').replace(/\b(ab|abp|asa|oyj|oy|as|a\/s|group|sverige|sweden|nordic|koncernen)\b/g, '')
+    .replace(/[^a-zåäöé0-9& ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function bolagUrSida_(html, url) {
+  // Via TT: "Rubrik | Bolag". Cision: oftast samma, annars namnet i adressen.
+  var titel = rensa_(meta_(html, 'og:title') || tagg_(html, 'title'));
+  var delar = titel.split(' | ');
+  var sista = delar.length > 1 ? delar[delar.length - 1].trim() : '';
+  if (sista && !/cision|via tt|news|pressmeddelande/i.test(sista)) return sista;
+  var m = String(url).match(/news\.cision\.com\/(?:se\/)?([^\/]+)\/r\//i);
+  if (m) return m[1].split('-').map(function (o) { return o.charAt(0).toUpperCase() + o.slice(1); }).join(' ');
+  return rensa_(meta_(html, 'og:site_name')) || '';
+}
+
+function htmlTillText_(html) {
+  return String(html)
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr|section|article|dd|dt)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .split('\n').map(function (r) { return rensa_(r); }).filter(String).join('\n');
+}
+
+// Plockar ut kontaktavsnittet (rubriken "Kontakter", "För mer information" osv.)
+function kontaktUrText_(text) {
+  var rader = text.split('\n');
+  var rubrik = /^(kontakter|kontakt|kontaktpersoner?|presskontakt(er)?|mediekontakt(er)?|för (mer|ytterligare) information|mer information|ytterligare information|for (more|further) information|media contacts?|press contacts?|frågor (besvaras|om)|vid frågor)/i;
+  var start = -1;
+  for (var i = rader.length - 1; i >= 0; i--) {
+    if (rubrik.test(rader[i]) && rader[i].length < 120) {
+      // ta det avsnitt som faktiskt innehåller mejl eller telefon
+      var bit = rader.slice(i, i + 14).join('\n');
+      if (/@|\d{2,4}[\s-]?\d{2,3}[\s-]?\d{2}/.test(bit)) { start = i; break; }
+    }
+  }
+  var ut = [];
+  if (start >= 0) {
+    for (var j = start; j < rader.length && ut.length < 14; j++) {
+      var r = rader[j];
+      if (j > start && (/^(om |about |bilagor|bilder|taggar|nyckelord|prenumerera|abonnera|följ |dela|relaterat|läs mer|tillbaka)/i.test(r) || r.length > 220)) break;
+      ut.push(r);
+    }
+  } else {
+    // Ingen rubrik: ta raderna runt sista mejladressen
+    for (var k = rader.length - 1; k >= 0; k--) {
+      if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(rader[k]) && !/noreply|no-reply|info@cision|via\.tt/i.test(rader[k])) {
+        ut = rader.slice(Math.max(0, k - 3), k + 2); break;
+      }
+    }
+  }
+  return ut.join('\n').slice(0, 900);
+}
+
+function sajtFor_(text) {
+  var ho = (text.match(new RegExp(PROSPEKT_HO.source, 'gi')) || []).length;
+  var dm = (text.match(new RegExp(PROSPEKT_DM.source, 'gi')) || []).length;
+  if (!ho && !dm) return 'Övrigt';
+  return ho >= dm ? 'HO' : 'DM';
+}
+
+// Antal pressmeddelanden senaste 90 dagarna. Via TT: bolagets eget flöde. Annars: det vi själva samlat in.
+function pmAntal_(url, egnaAntal) {
+  var m = String(url).match(/via\.tt\.se\/.*[?&]publisherId=(\d+)/i);
+  if (!m) return egnaAntal;
+  try {
+    var r = UrlFetchApp.fetch('https://via.tt.se/rss/releases/latest?publisherId=' + m[1], { muteHttpExceptions: true });
+    if (r.getResponseCode() >= 400) return egnaAntal;
+    var grans = Date.now() - 90 * 86400000;
+    var items = XmlService.parse(r.getContentText()).getRootElement().getChild('channel').getChildren('item');
+    var n = items.filter(function (it) { return new Date(it.getChildText('pubDate')).getTime() >= grans; }).length;
+    return Math.max(n, egnaAntal);
+  } catch (e) { return egnaAntal; }
+}
+
+// Antal nyhetsartiklar om bolaget senaste 30 dagarna (Google Nyheter, utan pressmeddelandetjänster). Ungefärligt.
+function nyhetsAntal_(bolag) {
+  var namn = String(bolag || '').replace(/\s*\(publ\)\s*/i, '').trim();
+  if (!namn || namn.length < 3) return null;
+  try {
+    var q = encodeURIComponent('"' + namn + '" when:30d');
+    var r = UrlFetchApp.fetch('https://news.google.com/rss/search?q=' + q + '&hl=sv&gl=SE&ceid=SE:sv', { muteHttpExceptions: true });
+    if (r.getResponseCode() >= 400) return null;
+    var items = XmlService.parse(r.getContentText()).getRootElement().getChild('channel').getChildren('item');
+    return items.filter(function (it) {
+      var kalla = it.getChildText('source') || '';
+      return !/cision|via tt|mynewsdesk|mfn|globenewswire|pressmeddelande|newsroom|prnewswire|accesswire|business wire/i.test(kalla);
+    }).length;
+  } catch (e) { return null; }
+}
+
+function synlighet_(pm, nyheter) {
+  if (nyheter !== null && nyheter >= 10) return 'Syns mycket';
+  if (pm >= 3) return 'Aktiv men syns lite';
+  if (nyheter === null) return '';
+  return nyheter <= 2 ? 'Tyst' : 'Syns lite';
+}
+
+// Tar bort prospekt äldre än 60 dagar som inte gått vidare, så att fliken inte växer för mycket
+function rensaGamlaProspekt_() {
+  var f = flik_('prospekt');
+  var n = f.sh.getLastRow() - 1;
+  if (n < 400) return;
+  var grans = Utilities.formatDate(new Date(Date.now() - 60 * 86400000), 'Europe/Stockholm', 'yyyy-MM-dd');
+  var cD = f.kol.indexOf('datum'), cL = f.kol.indexOf('tillLeads');
+  var varden = f.sh.getRange(2, 1, n, f.kol.length).getValues();
+  for (var i = varden.length - 1; i >= 0; i--) {
+    var d = varden[i][cD] instanceof Date ? Utilities.formatDate(varden[i][cD], 'Europe/Stockholm', 'yyyy-MM-dd') : String(varden[i][cD]);
+    if (d && d < grans && varden[i][cL] !== true) f.sh.deleteRow(i + 2);
+  }
 }

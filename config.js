@@ -27,9 +27,11 @@ var MALLTEXT_DR = mallText(
 
 // Säljmejl när du kontaktar potentiella kunder (knappen "Säljmejl" i Leads).
 // {halsning} blir "Hej Anna," eller bara "Hej," om förnamn saknas.
+// {inledning} blir "Såg ert pressmeddelande om …" när mejlet skickas från Prospekt (annars tom).
 // {artikelrad} blir en mening om artikeln vi skrev och var (tom om leaden saknar artikellänk).
 var SALJTEXT =
   '{halsning}\n\n' +
+  '{inledning}' +
   'Jag heter {avsandareFullt} och driver Commercial Insights tillsammans med min kollega {kollegaFullt}. ' +
   'Vi hjälper företag att synas på två sätt:\n\n' +
   'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och bearbetar nyhetsredaktioner. ' +
