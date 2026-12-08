@@ -1,19 +1,29 @@
 // Inställningar för Redaktion + leads.
 // Här kan du ändra namn, format och mejlmallar utan att röra resten av koden.
 
-var MALLTEXT =
-  '{halsning}\n\n' +
-  'Vill bara berätta att vi har publicerat en kort summering av nyheten ni släppte {nar}: {url}\n\n' +
-  'Jag och min kollega {kollegaFullt} hjälper företag att synas genom både förtjänt och köpt media. ' +
-  'Via vår PR-modell Publicerat (publicerat.se) pitchar vi nyhetsvinklar till över 130 redaktioner, och ni betalar bara för det som faktiskt publiceras. ' +
-  'Vi erbjuder också annonser, native-artiklar och partnerskap på våra fyra nyhetssajter:\n\n' +
-  '• Hallbaromstallning.se – omställning inom industri, transport och logistik\n' +
-  '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
-  '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
-  '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
-  'Låter det intressant? Vi berättar gärna mer under ett kort möte.\n\n' +
-  'Vänliga hälsningar' +
-  '{signatur}';
+// Mailutkast: utgår från sajten där artikeln publicerades, övriga sajter nämns i förbifarten.
+function mallText(sajtStycke) {
+  return '{halsning}\n\n' +
+    'Vill bara berätta att vi har publicerat en kort summering av nyheten ni släppte {nar}: {url}\n\n' +
+    'Jag och min kollega {kollegaFullt} hjälper företag att synas genom både förtjänt och köpt media. ' +
+    'Via vår PR-modell Publicerat (publicerat.se) pitchar vi nyhetsvinklar till över 130 redaktioner, och ni betalar bara för det som faktiskt publiceras.\n\n' +
+    sajtStycke + '\n\n' +
+    'Låter det intressant? Vi berättar gärna mer under ett kort möte.\n\n' +
+    'Vänliga hälsningar' +
+    '{signatur}';
+}
+
+var MALLTEXT_HO = mallText(
+  'På Hallbaromstallning.se, där vi skrev om er, når ni beslutsfattare inom industri, transport och logistik, bland annat med annonser, native-artiklar och partnerskap. ' +
+  'Vi driver också DagensMedarbetare.se, DagensRapport.se och Lokalpolitiker.se.');
+
+var MALLTEXT_DM = mallText(
+  'På DagensMedarbetare.se, där vi skrev om er, når ni beslutsfattare inom HR och arbetsliv, bland annat med annonser, native-artiklar och partnerskap. ' +
+  'Vi driver också Hallbaromstallning.se, DagensRapport.se och Lokalpolitiker.se.');
+
+var MALLTEXT_DR = mallText(
+  'På DagensRapport.se, där vi skrev om er, gör vi om rapporterna som produceras i Sverige till snabba insikter, och där kan ni synas med annonser, native-artiklar och partnerskap. ' +
+  'Vi driver också Hallbaromstallning.se, DagensMedarbetare.se och Lokalpolitiker.se.');
 
 // Säljmejl när du kontaktar potentiella kunder (knappen "Säljmejl" i Leads).
 // {halsning} blir "Hej Anna," eller bara "Hej," om förnamn saknas.
@@ -115,15 +125,15 @@ window.CONFIG = {
   MALLAR: {
     HO: {
       amne: 'Vi skrev om er nyhet: {rubrik}',
-      text: MALLTEXT
+      text: MALLTEXT_HO
     },
     DM: {
       amne: 'Vi skrev om er nyhet: {rubrik}',
-      text: MALLTEXT
+      text: MALLTEXT_DM
     },
     DR: {
       amne: 'Vi skrev om er nyhet: {rubrik}',
-      text: MALLTEXT
+      text: MALLTEXT_DR
     }
   }
 };
