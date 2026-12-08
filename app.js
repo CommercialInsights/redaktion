@@ -641,8 +641,8 @@
   // Signatur i mejltexten, om inte Gmail lägger in personens egen
   function signatur() {
     var p = (C.PERSONER || {})[state.namn] || {};
-    if (p.signatur) return '\n\n' + p.signatur;
-    return '\n' + (p.namn || state.namn) + '\nCommercial Insights Sweden AB' + (p.telefon ? '\n' + p.telefon : '');
+    if (p.signatur) return '\n' + p.signatur;
+    return '\n--\n' + (p.namn || state.namn) + '\nCommercial Insights Sweden AB' + (p.telefon ? '\n' + p.telefon : '');
   }
 
   function gmailKonto() {
@@ -1326,7 +1326,7 @@
     var ers = {
       halsning: fornamn ? 'Hej ' + fornamn + ',' : 'Hej,', fornamn: fornamn, foretag: k.kund || '',
       kanal: (C.PUBLIKATIONER[kanal] || {}).namn || k.kanal || 'våra sajter',
-      avsandareFullt: jag.namn || state.namn, telefon: jag.telefon || '', signatur: signatur()
+      avsandareFullt: jag.namn || state.namn, avsandare: state.namn, telefon: jag.telefon || '', signatur: signatur()
     };
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, n) { return ers[n] != null ? ers[n] : ''; }); };
     var till = encodeURIComponent(k.mejl || ''), amne = encodeURIComponent(fyll(mall.amne)), text = encodeURIComponent(fyll(mall.text));

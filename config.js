@@ -9,7 +9,7 @@ function mallText(sajtStycke) {
     'Via vår PR-modell Publicerat (publicerat.se) pitchar vi nyhetsvinklar till över 130 redaktioner, och ni betalar bara för det som faktiskt publiceras.\n\n' +
     sajtStycke + '\n\n' +
     'Låter det intressant? Vi berättar gärna mer under ett kort möte.\n\n' +
-    'Vänliga hälsningar' +
+    'Ha en fin dag,\n\nMVH/{avsandare}' +
     '{signatur}';
 }
 
@@ -37,7 +37,7 @@ var SALJTEXT =
   '{artikelrad}' +
   'Om det finns intresse av att nå ut i media eller på andra sätt samarbeta med oss för att nå en viss yrkesmålgrupp, bransch eller specifika företag ' +
   'tar vi gärna ett kort möte och berättar mer om hur vi kan hjälpa företag att synas.\n\n' +
-  'Vänliga hälsningar' +
+  'Ha en fin dag,\n\nMVH/{avsandare}' +
   '{signatur}';
 
 // Mejl till befintliga kunder (knappen "Mejl" på Kunder-fliken). Skriv om fritt.
@@ -46,7 +46,7 @@ var KUNDTEXT =
   'Hoppas allt är bra! Jag ville höra av mig och stämma av hur ni upplevt samarbetet med oss på {kanal}, ' +
   'och om det finns något nytt på gång hos {foretag} som vi kan hjälpa till att lyfta – redaktionellt, med annonser eller via Publicerat.\n\n' +
   'Har du tid för en kort avstämning de närmaste veckorna?\n\n' +
-  'Vänliga hälsningar' +
+  'Ha en fin dag,\n\nMVH/{avsandare}' +
   '{signatur}';
 
 window.CONFIG = {
