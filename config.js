@@ -32,8 +32,8 @@ var SALJTEXT =
   '{halsning}\n\n' +
   'Jag heter {avsandareFullt} och driver Commercial Insights tillsammans med min kollega {kollegaFullt}. ' +
   'Vi hjälper företag att synas på två sätt:\n\n' +
-  'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och pitchar dem till över 130 redaktioner. ' +
-  'Efter en fast uppstartsavgift betalar ni bara för artiklar som faktiskt publiceras.\n\n' +
+  'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och bearbetar nyhetsredaktioner. ' +
+  'Det gör vi ofta enligt en modell där våra kunder efter en fast uppstartsavgift bara betalar för artiklar som faktiskt publiceras.\n\n' +
   '{artikelrad}' +
   'Om det finns intresse av att nå ut i media eller på andra sätt samarbeta med oss för att nå en viss yrkesmålgrupp, bransch eller specifika företag ' +
   'tar vi gärna ett kort möte och berättar mer om hur vi kan hjälpa företag att synas.\n\n' +
