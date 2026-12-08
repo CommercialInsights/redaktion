@@ -669,13 +669,12 @@
       publikation: (C.PUBLIKATIONER[l.publikation] || {}).namn || '',
       nar: narText(l.publiceradDatum), signatur: signatur(),
       artikelrad: salj && l.url
-        ? 'Vi skrev nyligen om ' + (l.foretag || 'er') + ' på ' + (((C.PUBLIKATIONER[l.publikation] || {}).namn) || 'en av våra sajter') +
-          (l.artikelRubrik ? ': "' + l.artikelRubrik + '"' : '') + ' (' + l.url + '). Det är därför jag hör av mig.\n\n'
+        ? 'Vi driver också ett antal nyhetssajter, bland annat ' + (((C.PUBLIKATIONER[l.publikation] || {}).namn) || 'en av dem') +
+          ' där vår redaktion nyligen skrev om er' + (l.artikelRubrik ? ': "' + l.artikelRubrik + '"' : '') + ' (' + l.url + ').\n\n'
         : '',
       amnesrad: l.url && C.PUBLIKATIONER[l.publikation]
         ? 'Vi skrev om er på ' + C.PUBLIKATIONER[l.publikation].namn
         : 'Synas i media – förtjänt och köpt | Commercial Insights',
-      koptmedia: (function () { var k = C.SALJMEJL.koptmedia || {}; return k[l.publikation] || k.alla || ''; })(),
       tid1: motesTid(0), tid2: motesTid(1)
     };
     var fyll = function (s) { return s.replace(/\{(\w+)\}/g, function (_, k) { return ers[k] != null ? ers[k] : ''; }); };
