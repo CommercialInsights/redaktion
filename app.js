@@ -263,7 +263,7 @@
 
   function lasFlikFranHash() {
     var h = (location.hash || '#plan').slice(1);
-    state.flik = ['plan', 'leads', 'varma', 'kunder'].indexOf(h) >= 0 ? h : 'plan';
+    state.flik = ['plan', 'leads', 'dr', 'varma', 'kunder'].indexOf(h) >= 0 ? h : 'plan';
   }
   window.addEventListener('hashchange', function () { lasFlikFranHash(); rita(); });
 
@@ -271,12 +271,16 @@
 
   function ritaFilter() {
     var f = state.filter;
-    var html = '<button type="button" class="chip" data-pub="alla" aria-pressed="' + (f.pub === 'alla') + '">Alla</button>';
-    Object.keys(C.PUBLIKATIONER).forEach(function (p) {
-      html += '<button type="button" class="chip" data-pub="' + p + '" aria-pressed="' + (f.pub === p) + '"><span class="ruta" style="background:' + C.PUBLIKATIONER[p].farg + '"></span>' + p + '</button>';
-    });
-    html += '<span class="skiljare" aria-hidden="true"></span>';
-    if (state.flik === 'leads') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>' +
+    var html = '';
+    if (state.flik !== 'dr') {
+      html += '<button type="button" class="chip" data-pub="alla" aria-pressed="' + (f.pub === 'alla') + '">Alla</button>';
+      Object.keys(C.PUBLIKATIONER).forEach(function (p) {
+        if (state.flik === 'leads' && p === 'DR') return;
+        html += '<button type="button" class="chip" data-pub="' + p + '" aria-pressed="' + (f.pub === p) + '"><span class="ruta" style="background:' + C.PUBLIKATIONER[p].farg + '"></span>' + p + '</button>';
+      });
+      html += '<span class="skiljare" aria-hidden="true"></span>';
+    }
+    if (state.flik === 'leads' || state.flik === 'dr') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>' +
       '<button type="button" class="chip" data-vaxla="tackatNej" aria-pressed="' + f.tackatNej + '">Tackat nej</button>';
     if (state.flik === 'kunder') {
       html += '<button type="button" class="chip" data-vaxla="aktiva" aria-pressed="' + f.aktiva + '">Aktiva</button>' +
@@ -297,7 +301,7 @@
     } else if (state.flik === 'kunder') {
       h = '<button type="button" class="knapp" id="knapp-kundimport">Importera från Excel</button>' +
           '<button type="button" class="knapp primar" id="knapp-nykund">+ Ny kund</button>';
-    } else if (state.flik === 'leads') {
+    } else if (state.flik === 'leads' || state.flik === 'dr') {
       h = '<button type="button" class="knapp" id="knapp-uppdatera">Uppdatera</button>';
     } else {
       h = '<button type="button" class="knapp" id="knapp-uppdatera">Uppdatera</button>';
@@ -343,7 +347,8 @@
   function filtrera(lista, ansvarigFalt) {
     var f = state.filter;
     return lista.filter(function (r) {
-      if (f.pub !== 'alla' && r.publikation !== f.pub) return false;
+      var pubVal = state.flik === 'dr' || (state.flik === 'leads' && f.pub === 'DR') ? 'alla' : f.pub;
+      if (pubVal !== 'alla' && r.publikation !== pubVal) return false;
       if (f.mina && r[ansvarigFalt || 'ansvarig'] !== state.namn) return false;
       return true;
     });
@@ -356,12 +361,14 @@
       if (a.dataset.flik === state.flik) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     $('#antal-plan').textContent = state.data.artiklar.length ? '· ' + state.data.artiklar.filter(function (a) { return !a.klar; }).length : '';
-    $('#antal-leads').textContent = state.data.leads.length ? '· ' + state.data.leads.length : '';
+    var drAntal = state.data.leads.filter(function (l) { return l.publikation === 'DR'; }).length;
+    $('#antal-leads').textContent = state.data.leads.length - drAntal ? '· ' + (state.data.leads.length - drAntal) : '';
+    $('#antal-dr').textContent = drAntal ? '· ' + drAntal : '';
     $('#antal-varma').textContent = state.data.varma.length ? '· ' + state.data.varma.length : '';
     $('#antal-kunder').textContent = state.data.kunder.length ? '· ' + state.data.kunder.length : '';
     ritaFilter();
     if (state.flik === 'plan') ritaPlan();
-    else if (state.flik === 'leads') ritaLeads();
+    else if (state.flik === 'leads' || state.flik === 'dr') ritaLeads();
     else if (state.flik === 'kunder') ritaKunder();
     else ritaVarma();
   }
@@ -525,8 +532,14 @@
 
   /* ----- Leads ----- */
 
+  // Dagens Rapport har en egen flik: Leads visar allt utom DR, DR-fliken bara DR.
+  function drUrval(lista) {
+    var dr = state.flik === 'dr';
+    return lista.filter(function (r) { return (r.publikation === 'DR') === dr; });
+  }
+
   function ritaLeads() {
-    var lista = filtrera(state.data.leads);
+    var lista = drUrval(filtrera(state.data.leads));
     if (state.filter.ejMeddelade) lista = lista.filter(function (l) { return !l.meddelad; });
     if (state.filter.tackatNej) lista = lista.filter(function (l) { return l.avvisad; });
     lista.sort(function (a, b) {
@@ -535,11 +548,11 @@
       return String(b.publiceradDatum || b.skapad).localeCompare(String(a.publiceradDatum || a.skapad));
     });
 
-    var alla = filtrera(state.data.leads);
+    var alla = drUrval(filtrera(state.data.leads));
     var rakna = function (f) { return alla.filter(function (l) { return l[f]; }).length; };
 
     // Redaktionella, publicerade artiklar som inte skickats vidare
-    var vantar = filtrera(state.data.artiklar).filter(function (a) {
+    var vantar = drUrval(filtrera(state.data.artiklar)).filter(function (a) {
       return a.typ !== 'Betald' && !a.tillLeads;
     });
 
