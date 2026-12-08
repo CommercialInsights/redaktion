@@ -215,6 +215,7 @@ function lasRader_(tabell) {
 }
 
 function listaAllt_() {
+  try { gorAllaPublicerade_(); } catch (e) {}
   return { artiklar: lasRader_('artiklar'), leads: lasRader_('leads'), varma: lasRader_('varma'), kunder: lasRader_('kunder') };
 }
 
@@ -269,6 +270,25 @@ function taBort_(tabell, id) {
 
 function nu_() {
   return Utilities.formatDate(new Date(), 'Europe/Stockholm', "yyyy-MM-dd'T'HH:mm:ss");
+}
+
+/** Allt i planen är publicerat: rättar rader som har annan status eller saknar datum. */
+function gorAllaPublicerade_() {
+  var f = flik_('artiklar');
+  var n = f.sh.getLastRow() - 1;
+  if (n < 1) return;
+  var cS = f.kol.indexOf('status'), cD = f.kol.indexOf('publiceradDatum'), cSk = f.kol.indexOf('skapad');
+  if (cS < 0 || cD < 0) return;
+  var varden = f.sh.getRange(2, 1, n, f.kol.length).getValues();
+  varden.forEach(function (rad, i) {
+    if (!rad[0]) return;
+    if (rad[cS] !== 'Publicerad') f.sh.getRange(i + 2, cS + 1).setValue('Publicerad');
+    if (!rad[cD]) {
+      var sk = rad[cSk];
+      var d = sk instanceof Date ? Utilities.formatDate(sk, 'Europe/Stockholm', 'yyyy-MM-dd') : String(sk || '').slice(0, 10);
+      if (d) f.sh.getRange(i + 2, cD + 1).setValue(d);
+    }
+  });
 }
 
 /* ============================== FLÖDET ============================== */
@@ -485,6 +505,8 @@ function publicera_(req) {
       var rad = req.redaktion;
       rad.publikation = WP_SAJTER[sajt].pub;
       rad.url = skapat.link || '';
+      rad.status = 'Publicerad';
+      rad.publiceradDatum = Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd');
       rad.wpId = skapat.id;
       medLas_(function () { laggTill_('artiklar', rad); });
       redaktion = true;

@@ -124,6 +124,7 @@ dialog::backdrop { background: rgba(28,27,31,.45); }
 .stang { width: 44px; height: 44px; border: 0; background: none; border-radius: 8px; cursor: pointer; font-size: 22px; color: var(--text2); }
 
 .falt { display: flex; flex-direction: column; gap: 6px; }
+[hidden] { display: none !important; }
 .falt > span, .falt > label, .etikett-text { font-size: 13px; font-weight: 600; color: var(--text2); }
 .falt input[type=text], .falt input[type=date], .falt input[type=email], .falt input[type=number], .falt select, .falt textarea {
   min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid var(--kant); border-radius: 8px; background: #fff; font-size: 15px;

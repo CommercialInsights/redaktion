@@ -276,17 +276,6 @@
       html += '<button type="button" class="chip" data-pub="' + p + '" aria-pressed="' + (f.pub === p) + '"><span class="ruta" style="background:' + C.PUBLIKATIONER[p].farg + '"></span>' + p + '</button>';
     });
     html += '<span class="skiljare" aria-hidden="true"></span>';
-    if (state.flik === 'plan') {
-      html += '<label class="dold" for="f-status">Status</label><select id="f-status" class="chip" data-valj="status" aria-label="Visa status">' +
-        '<option value="alla"' + (f.status === 'alla' ? ' selected' : '') + '>Alla statusar</option>' +
-        '<option value="ejpub"' + (f.status === 'ejpub' ? ' selected' : '') + '>Ej publicerade</option>' +
-        C.STATUS.map(function (s) { return '<option' + (f.status === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
-        '</select>' +
-        '<select class="chip" data-valj="sortering" aria-label="Sortera">' +
-        '<option value="status"' + (f.sortering === 'status' ? ' selected' : '') + '>Sortera: status</option>' +
-        '<option value="datum"' + (f.sortering === 'datum' ? ' selected' : '') + '>Sortera: datum</option>' +
-        '</select>';
-    }
     if (state.flik === 'leads') html += '<button type="button" class="chip" data-vaxla="ejMeddelade" aria-pressed="' + f.ejMeddelade + '">Ej meddelade</button>' +
       '<button type="button" class="chip" data-vaxla="tackatNej" aria-pressed="' + f.tackatNej + '">Tackat nej</button>';
     if (state.flik === 'kunder') {
@@ -381,31 +370,17 @@
 
   function ritaPlan() {
     var f = state.filter;
-    var arPub = function (a) { return a.klar || a.status === 'Publicerad'; };
     var lista = filtrera(state.data.artiklar);
-    if (f.status === 'ejpub') lista = lista.filter(function (a) { return !arPub(a); });
-    else if (f.status !== 'alla') lista = lista.filter(function (a) { return (a.status || 'Idé') === f.status; });
-
-    var datumAv = function (a) { return a.planeratDatum || a.publiceradDatum || ''; };
-    var statusIndex = function (a) { var i = C.STATUS.indexOf(a.status || 'Idé'); return i < 0 ? 0 : i; };
+    // Allt i planen är publicerat. Senaste först.
+    var datumAv = function (a) { return a.publiceradDatum || a.planeratDatum || String(a.skapad || '').slice(0, 10); };
     lista.sort(function (a, b) {
-      // Ej publicerade alltid överst
-      if (arPub(a) !== arPub(b)) return arPub(a) ? 1 : -1;
-      if (arPub(a)) {
-        // Publicerade: senaste först
-        return String(b.publiceradDatum || datumAv(b)).localeCompare(String(a.publiceradDatum || datumAv(a)));
-      }
-      if (f.sortering === 'status' && statusIndex(a) !== statusIndex(b)) return statusIndex(b) - statusIndex(a);
-      // Närmast datum först, utan datum sist
-      return String(datumAv(a) || '9999').localeCompare(String(datumAv(b) || '9999'));
+      var d = String(datumAv(b)).localeCompare(String(datumAv(a)));
+      return d || String(b.skapad || '').localeCompare(String(a.skapad || ''));
     });
 
-    var forstaPub = lista.findIndex(arPub);
     var rader = lista.map(function (a, i) {
-      var skiljerad = (i === forstaPub && i > 0)
-        ? '<tr><td colspan="9" style="background:var(--yta2);font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dampad);padding:10px 12px">Publicerade</td></tr>'
-        : '';
-      var datum = a.planeratDatum || a.publiceradDatum;
+      var skiljerad = '';
+      var datum = datumAv(a);
       var vecka = isoVecka(datum);
       var rubrik = saker_url(a.url)
         ? '<button type="button" class="radlank" data-redigera="' + esc(a.id) + '">' + esc(a.rubrik || '(utan rubrik)') + '</button> <a href="' + esc(a.url) + '" target="_blank" rel="noopener" aria-label="Öppna artikeln" title="Öppna artikeln">↗</a>'
@@ -428,13 +403,12 @@
         '<td class="bolag"><div>' + bolagCell(a) + '</div>' + kontaktRad + '</td>' +
         '<td>' + esc(a.format || '') + '</td>' +
         '<td>' + esc(a.ansvarig || '') + '</td>' +
-        '<td style="white-space:nowrap"><select class="inline-select" data-status="' + esc(a.id) + '" aria-label="Status">' + options(C.STATUS, a.status || 'Idé') + '</select></td>' +
         '</tr>';
     }).join('');
 
     var html = '<div class="tabellram"><table><thead><tr>' +
-      '<th class="c">Klar</th><th>Leads</th><th>Datum</th><th>Pub.</th><th>Rubrik</th><th>Bolag / kontakt</th><th>Format</th><th>Ansvarig</th><th>Status</th>' +
-      '</tr></thead><tbody>' + (rader || '<tr><td colspan="9" class="tom">Inga artiklar här än. Lägg till med <strong>+ Ny artikel</strong> eller <strong>Klistra in flera</strong>.</td></tr>') + '</tbody></table></div>';
+      '<th class="c">Klar</th><th>Leads</th><th>Datum</th><th>Pub.</th><th>Rubrik</th><th>Bolag / kontakt</th><th>Format</th><th>Ansvarig</th>' +
+      '</tr></thead><tbody>' + (rader || '<tr><td colspan="8" class="tom">Inga artiklar här än. Lägg till med <strong>+ Ny artikel</strong> eller <strong>Klistra in flera</strong>.</td></tr>') + '</tbody></table></div>';
     $('#innehall').innerHTML = html;
   }
 
@@ -566,7 +540,7 @@
 
     // Redaktionella, publicerade artiklar som inte skickats vidare
     var vantar = filtrera(state.data.artiklar).filter(function (a) {
-      return a.klar && a.typ !== 'Betald' && !a.tillLeads;
+      return a.typ !== 'Betald' && !a.tillLeads;
     });
 
     var html = '<div class="siffror">' +
@@ -928,7 +902,8 @@
     };
     if (!rad.rubrik) { toast('Skriv en rubrik', true); return; }
     if (rad.url && !arVarLank(rad.url) && !confirm(EJ_VAR_LANK + '\n\nSpara ändå?')) return;
-    if (status === 'Publicerad') rad.klar = true;
+    rad.status = 'Publicerad';
+    if (!rad.publiceradDatum) rad.publiceradDatum = idag();
     var knapp = $('#a-spara'); knapp.disabled = true;
     var p = artikelRed
       ? andra('artiklar', artikelRed.id, rad)
@@ -1026,7 +1001,7 @@
       return {
         publikation: r.publikation || '', rubrik: (r.rubrik || '').trim() || r.url, url: r.url,
         publiceradDatum: r.publiceradDatum || '', planeratDatum: r.publiceradDatum || '',
-        ansvarig: r.ansvarig, typ: r.typ, status: 'Publicerad', klar: true,
+        ansvarig: r.ansvarig, typ: r.typ, status: 'Publicerad',
         bolag: r.bolag || '', format: 'Nyhet', kontakter: JSON.stringify(kontakter)
       };
     });
