@@ -28,6 +28,7 @@ var MALLTEXT_DR = mallText(
 // Säljmejl när du kontaktar potentiella kunder (knappen "Säljmejl" i Leads).
 // {halsning} blir "Hej Anna," eller bara "Hej," om förnamn saknas.
 // {artikelrad} blir en mening om artikeln vi skrev (tom om leaden saknar artikellänk).
+// {koptmedia} blir stycket om köpt media, anpassat efter sajten leadens artikel låg på (se SALJMEJL.koptmedia).
 // {tid1} och {tid2} kan användas för två konkreta mötestider nästa vecka, se MOTESTIDER nedan.
 var SALJTEXT =
   '{halsning}\n\n' +
@@ -36,11 +37,7 @@ var SALJTEXT =
   'Vi hjälper företag att synas på två sätt:\n\n' +
   'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och pitchar dem till över 130 redaktioner. ' +
   'Efter en fast uppstartsavgift betalar ni bara för artiklar som faktiskt publiceras.\n\n' +
-  'Köpt media: Annonser, native-artiklar och partnerskap på våra fyra nyhetssajter:\n\n' +
-  '• Hallbaromstallning.se – omställning inom industri, transport och logistik\n' +
-  '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
-  '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
-  '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter\n\n' +
+  '{koptmedia}\n\n' +
   'Via LinkedIn når vi dessutom specifika yrkesmålgrupper, så att innehållet hamnar hos rätt läsare.\n\n' +
   'Låter något av det intressant tar jag gärna ett kort möte nästa vecka och berättar hur vi jobbar.\n\n' +
   'Vänliga hälsningar' +
@@ -119,7 +116,22 @@ window.CONFIG = {
 
   SALJMEJL: {
     amne: 'Synas mer i media?',
-    text: SALJTEXT
+    text: SALJTEXT,
+    // Stycket om köpt media. Utgår från sajten där vi skrev om bolaget, övriga nämns i förbifarten.
+    // "alla" används när leaden saknar publikation.
+    koptmedia: {
+      HO: 'Köpt media: Annonser, native-artiklar och partnerskap på Hallbaromstallning.se, där ni når beslutsfattare inom industri, transport och logistik. ' +
+        'Vi driver också DagensMedarbetare.se, DagensRapport.se och Lokalpolitiker.se.',
+      DM: 'Köpt media: Annonser, native-artiklar och partnerskap på DagensMedarbetare.se, där ni når beslutsfattare inom HR och arbetsliv. ' +
+        'Vi driver också Hallbaromstallning.se, DagensRapport.se och Lokalpolitiker.se.',
+      DR: 'Köpt media: Annonser, native-artiklar och partnerskap på DagensRapport.se, där vi gör om rapporterna som produceras i Sverige till snabba insikter. ' +
+        'Vi driver också Hallbaromstallning.se, DagensMedarbetare.se och Lokalpolitiker.se.',
+      alla: 'Köpt media: Annonser, native-artiklar och partnerskap på våra fyra nyhetssajter:\n\n' +
+        '• Hallbaromstallning.se – omställning inom industri, transport och logistik\n' +
+        '• DagensMedarbetare.se – arbetsliv, kompetensförsörjning och HR\n' +
+        '• Lokalpolitiker.se – för kommun- och regionpolitiker i hela Sverige\n' +
+        '• DagensRapport.se – rapporterna som produceras i Sverige, som snabba insikter'
+    }
   },
 
   MALLAR: {
