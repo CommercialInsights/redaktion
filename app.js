@@ -560,7 +560,7 @@
       siffra('Leads', alla.length) + siffra('Meddelade', rakna('meddelad')) + siffra('LinkedIn gjort', rakna('linkedin')) +
       siffra('Ringt', rakna('ringt')) + siffra('Mejlat', rakna('mejlat')) + siffra('Tackat nej', rakna('avvisad')) + '</div>';
 
-    if (vantar.length) {
+    if (false && vantar.length) { // Rutan visas inte längre: artiklar går till Leads bara via → Leads i planen
       html += '<section class="vantar" aria-labelledby="vantar-h" style="margin-top:16px"><h2 id="vantar-h">Publicerade – inte skickade till Leads (' + vantar.length + ')</h2>' +
         vantar.map(function (a) {
           var k = kontakterAv(a);
