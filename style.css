@@ -214,3 +214,7 @@ td.lage { width: 16px; padding: 0; }
 .nej-etikett { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #FBE3E3; color: var(--rod); border: 1px solid #E8B4B4; vertical-align: 1px; white-space: nowrap; }
 td.nej-cell { background: #FCF1F1; }
 tr.avvisad td:not(.nej-cell) { opacity: .5; }
+
+/* ↗ till bolagets hemsida */
+.hemsida { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--text2); text-decoration: none; vertical-align: 1px; }
+.hemsida:hover { background: var(--yta2); color: var(--text); }

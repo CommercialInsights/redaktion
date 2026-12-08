@@ -453,6 +453,15 @@
       return (n && normNamn(l.foretag) === n) || (d && domanAv(l.mejl) === d);
     }).sort(function (a, b) { return String(b.avvisad).localeCompare(String(a.avvisad)); })[0] || null;
   }
+  // ↗ till bolagets hemsida: domänen i kontaktens mejl, annars en Google-sökning på namnet
+  function hemsidaLank(namn, mejl) {
+    var d = domanAv(mejl);
+    namn = String(namn || '').replace(/^\(bolag saknas\)\s*/i, '').trim();
+    if (!d && !namn) return '';
+    var url = d ? 'https://' + d : 'https://www.google.com/search?q=' + encodeURIComponent(namn);
+    return '<a class="hemsida" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(d ? 'Öppna ' + d : 'Sök efter ' + namn) + '" aria-label="' + esc(d ? 'Öppna ' + d : 'Sök efter ' + namn) + '">↗</a>';
+  }
+
   function nejEtikett(t) {
     if (!t) return '';
     var datum = String(t.avvisad).slice(0, 10);
@@ -462,7 +471,10 @@
   function bolagCell(a) {
     var nej = String(a.bolag || a.kundAmne || '').split(',').map(function (b) { return tackatNejFor(b.trim()); }).filter(Boolean)[0] ||
       kontakterAv(a).map(function (k) { return tackatNejFor(k.foretag, k.mejl); }).filter(Boolean)[0];
-    if (a.bolag || a.kundAmne) return esc(a.bolag || a.kundAmne) + nejEtikett(nej);
+    if (a.bolag || a.kundAmne) {
+      var forstaMejl = (kontakterAv(a).filter(function (k) { return domanAv(k.mejl); })[0] || {}).mejl;
+      return esc(a.bolag || a.kundAmne) + hemsidaLank(String(a.bolag || a.kundAmne).split(',')[0].trim(), forstaMejl) + nejEtikett(nej);
+    }
     var g = gissaBolag(a.rubrik);
     return g ? '<span class="underrad" title="Gissat ur rubriken – spara genom att redigera artikeln">' + esc(g) + '?</span>' : '';
   }
@@ -588,7 +600,7 @@
       return '<tr class="' + (l.avvisad ? 'avvisad' : (l.meddelad ? '' : 'markerad')) + '">' +
         bock('meddelad', 'Meddelad') + bock('linkedin', 'LinkedIn gjort') + bock('ringt', 'Ringt') + bock('mejlat', 'Mejlat') +
         '<td class="c nej-cell"><input type="checkbox" data-leadbock="' + esc(l.id) + '" data-falt="avvisad" aria-label="Tackat nej"' + (l.avvisad ? ' checked' : '') + '></td>' +
-        '<td class="bolag"><button type="button" class="radlank" data-leadred="' + esc(l.id) + '">' + esc(l.foretag || '(företag)') + '</button>' +
+        '<td class="bolag"><button type="button" class="radlank" data-leadred="' + esc(l.id) + '">' + esc(l.foretag || '(företag)') + '</button>' + hemsidaLank(l.foretag, l.mejl) +
           (l.avvisad ? nejEtikett(l) : nejEtikett(tidigareNej)) +
           '<div class="underrad"' + (kontaktTips ? ' title="' + esc(kontaktTips) + '"' : '') + '>' + (kontaktInfo || 'Ingen kontakt') + '</div></td>' +
         '<td class="artikel"><div class="underrad" style="margin-bottom:3px">' + pubBadge(l.publikation) + ' <span class="mono">' + kortDatum(l.publiceradDatum) + '</span></div>' + artikel + '</td>' +
@@ -714,7 +726,7 @@
     var sen = v.nastaDatum && v.nastaDatum < idag();
     return '<article class="kort">' +
       '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div>' +
-      '<button type="button" class="radlank foretag" data-varmred="' + esc(v.id) + '">' + esc(v.foretag || '(företag)') + '</button>' +
+      '<button type="button" class="radlank foretag" data-varmred="' + esc(v.id) + '">' + esc(v.foretag || '(företag)') + '</button>' + hemsidaLank(v.foretag, ((v.leadId && hitta('leads', v.leadId)) || {}).mejl) +
       '<div class="rad">' + esc(v.kontaktNamn || '') + (v.kontaktRoll ? ' · ' + esc(v.kontaktRoll) : '') + '</div></div>' + pubBadge(v.publikation) + '</div>' +
       (v.artikelRubrik ? '<div class="underrad">Via: ' + esc(v.artikelRubrik) + '</div>' : '') +
       (Number(v.belopp) ? '<div style="font-size:14px"><span class="underrad">Belopp</span> <strong>' + kronor(v.belopp) + '</strong></div>' : '') +
@@ -1144,7 +1156,7 @@
         '<td class="lage"><button type="button" class="lage-knapp' + (lg ? ' satt' : '') + '" data-lageval="' + esc(k.id) + '"' +
           (lg ? ' style="background:' + lg.farg + '"' : '') + ' aria-label="Läge: ' + esc(lg ? lg.namn : 'inget') + ' – klicka för att ändra" title="' + esc(lg ? lg.namn : 'Sätt läge') + '"></button></td>' +
         bock('skickaRapport', 'Ska ha rapport') + bock('rapportSkickad', 'Rapport skickad') +
-        '<td class="kund"><button type="button" class="radlank" data-kundred="' + esc(k.id) + '">' + esc(k.kund || '(kund)') + '</button>' +
+        '<td class="kund"><button type="button" class="radlank" data-kundred="' + esc(k.id) + '">' + esc(k.kund || '(kund)') + '</button>' + hemsidaLank(k.kund, k.mejl) +
           (lg ? '<span class="lage-etikett" style="background:' + lg.farg + '">' + esc(lg.namn) + '</span>' : '') +
           (k.bearbetas ? '<span class="bearbetas">Bearbetas</span>' : '') +
           '<div class="underrad"' + (k.mejl || k.telefon ? ' title="' + esc([k.mejl, k.telefon].filter(Boolean).join(' · ')) + '"' : '') + '>' + esc(k.kontakt || 'Ingen kontakt') + '</div>' + nasta + '</td>' +
