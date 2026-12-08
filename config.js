@@ -35,7 +35,7 @@ var SALJTEXT =
   'Förtjänt media: Via vår PR-modell Publicerat (publicerat.se) tar vi fram nyhetsvinklar och pitchar dem till över 130 redaktioner. ' +
   'Efter en fast uppstartsavgift betalar ni bara för artiklar som faktiskt publiceras.\n\n' +
   '{artikelrad}' +
-  'Om det finns intresse av att nå ut i media eller på andra sätt samarbeta med oss för att nå en viss yrkesmålgrupp ' +
+  'Om det finns intresse av att nå ut i media eller på andra sätt samarbeta med oss för att nå en viss yrkesmålgrupp, bransch eller specifika företag ' +
   'tar vi gärna ett kort möte och berättar mer om hur vi kan hjälpa företag att synas.\n\n' +
   'Vänliga hälsningar' +
   '{signatur}';
