@@ -650,6 +650,12 @@
     return p.mejl ? 'authuser=' + encodeURIComponent(p.mejl) + '&' : '';
   }
 
+  // Går länken till någon av våra sajter (HO, DM, DR)?
+  function arVarLank(u) {
+    return /^https?:\/\/(www\.)?(hallbaromstallning|dagensmedarbetare|dagensrapport)\.se(\/|\?|$)/i.test(String(u || '').trim());
+  }
+  var EJ_VAR_LANK = 'Länken går inte till Hållbar Omställning, Dagens Medarbetare eller Dagens Rapport. Använd länken till vår artikel, inte till pressmeddelandet.';
+
   function mejla(l, salj) {
     if (!l) return;
     var nej = l.avvisad ? l : tackatNejFor(l.foretag, l.mejl, l.id);
@@ -668,7 +674,7 @@
       kollega: state.namn === 'Mikael' ? 'Kalle' : 'Mikael',
       publikation: (C.PUBLIKATIONER[l.publikation] || {}).namn || '',
       nar: narText(l.publiceradDatum), signatur: signatur(),
-      artikelrad: salj && l.url
+      artikelrad: salj && arVarLank(l.url)
         ? 'Vi driver också ett antal nyhetssajter, bland annat ' + (((C.PUBLIKATIONER[l.publikation] || {}).namn) || 'en av dem') +
           ' där vår redaktion nyligen skrev om er' + (l.artikelRubrik ? ': "' + l.artikelRubrik + '"' : '') + ' (' + l.url + ').\n\n'
         : '',
@@ -894,7 +900,7 @@
       if (r.rubrik) $('#a-rubrik').value = r.rubrik;
       if (r.rubrik && !$('#a-bolag').value.trim()) $('#a-bolag').value = gissaBolag(r.rubrik);
       if (r.publiceradDatum) { $('#a-pubdatum').value = r.publiceradDatum; if (!$('#a-datum').value) $('#a-datum').value = r.publiceradDatum; $('#a-status').value = 'Publicerad'; }
-      $('#a-hamta-info').textContent = r.finnsRedan && !artikelRed ? 'Obs! Den här länken finns redan i planen.' : 'Hämtat. Kontrollera uppgifterna.';
+      $('#a-hamta-info').textContent = !arVarLank(url) ? 'Obs! ' + EJ_VAR_LANK : r.finnsRedan && !artikelRed ? 'Obs! Den här länken finns redan i planen.' : 'Hämtat. Kontrollera uppgifterna.';
     }).catch(function (e) { $('#a-hamta-info').textContent = 'Kunde inte hämta: ' + e.message; })
       .then(function () { knapp.disabled = false; });
   });
@@ -921,6 +927,7 @@
       kontakter: JSON.stringify(kontakter)
     };
     if (!rad.rubrik) { toast('Skriv en rubrik', true); return; }
+    if (rad.url && !arVarLank(rad.url) && !confirm(EJ_VAR_LANK + '\n\nSpara ändå?')) return;
     if (status === 'Publicerad') rad.klar = true;
     var knapp = $('#a-spara'); knapp.disabled = true;
     var p = artikelRed
@@ -976,6 +983,7 @@
       var pubOpts = Object.keys(C.PUBLIKATIONER).map(function (p) { return '<option value="' + p + '"' + (r.publikation === p ? ' selected' : '') + '>' + p + ' – ' + esc(C.PUBLIKATIONER[p].namn) + '</option>'; }).join('');
       return '<div class="imp-kort' + (r.fel ? ' fel' : '') + '" data-i="' + i + '">' +
         (r.fel ? '<div class="felmeddelande">' + esc(r.fel) + ' – fyll i rubriken själv.</div>' : '') +
+        (!arVarLank(r.url) ? '<div class="felmeddelande">' + esc(EJ_VAR_LANK) + '</div>' : '') +
         '<div class="imp-topp"><div class="falt"><span>Rubrik</span><input type="text" data-f="rubrik" value="' + esc(r.rubrik) + '"></div></div>' +
         '<div class="underrad mono" style="word-break:break-all">' + esc(r.url) + '</div>' +
         '<div class="rutnat4">' +
