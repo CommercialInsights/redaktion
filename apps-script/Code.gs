@@ -422,6 +422,10 @@ function rensa_(s) {
     .replace(/&#8211;|&ndash;/g, '–').replace(/&#8212;|&mdash;/g, '—')
     .replace(/&#8217;|&rsquo;/g, '’').replace(/&#8220;|&#8221;|&ldquo;|&rdquo;/g, '"')
     .replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(n); })
+    .replace(/&#x([0-9a-f]+);/gi, function (_, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/&(a|o|A|O)uml;/g, function (_, b) { return { a: 'ä', o: 'ö', A: 'Ä', O: 'Ö' }[b]; })
+    .replace(/&aring;/g, 'å').replace(/&Aring;/g, 'Å').replace(/&eacute;/g, 'é').replace(/&Eacute;/g, 'É')
+    .replace(/&uuml;/g, 'ü').replace(/&middot;/g, '·').replace(/&bull;/g, '•').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ').trim();
 }
 
@@ -677,34 +681,59 @@ function htmlTillText_(html) {
     .split('\n').map(function (r) { return rensa_(r); }).filter(String).join('\n');
 }
 
-// Plockar ut kontaktavsnittet (rubriken "Kontakter", "För mer information" osv.)
+// Plockar ut kontaktavsnittet (rubriken "Kontakter", "För mer information" osv.).
+// Ett avsnitt räknas bara om det har mejl eller telefon strax under rubriken.
+var KONTAKT_TEL = /(\+46|\b0)[\s(]*\d{1,3}\)?[\s-]*\d{2,3}[\s-]*\d{2}[\s-]*\d{2}/;
+var KONTAKT_MEJL = /[\w.+-]+@[\w-]+\.[\w.]+/;
+var SYSTEMMEJL = /noreply|no-reply|@cision|@tt\.se|@mynewsdesk|@globenewswire|kundservice@|support@/i;
+
 function kontaktUrText_(text) {
   var rader = text.split('\n');
-  var rubrik = /^(kontakter|kontakt|kontaktpersoner?|presskontakt(er)?|mediekontakt(er)?|för (mer|ytterligare) information|mer information|ytterligare information|for (more|further) information|media contacts?|press contacts?|frågor (besvaras|om)|vid frågor)/i;
-  var start = -1;
+  var rubrik = /^(kontakt|presskontakt|mediekontakt|för (mer|ytterligare) information|mer information|ytterligare information|for (more|further) information|media contacts?|press contacts?|frågor (besvaras|om)|vid frågor)/i;
+  var harKontakt = function (r) { return (KONTAKT_MEJL.test(r) && !SYSTEMMEJL.test(r)) || KONTAKT_TEL.test(r); };
+  var stopp = /^(om |about |bilagor|bilder|taggar|nyckelord|prenumerera|abonnera|följ |dela|relaterat|läs mer|tillbaka|länkar|media$|citat$)/i;
   for (var i = rader.length - 1; i >= 0; i--) {
-    if (rubrik.test(rader[i]) && rader[i].length < 120) {
-      // ta det avsnitt som faktiskt innehåller mejl eller telefon
-      var bit = rader.slice(i, i + 14).join('\n');
-      if (/@|\d{2,4}[\s-]?\d{2,3}[\s-]?\d{2}/.test(bit)) { start = i; break; }
+    if (!rubrik.test(rader[i]) || rader[i].length >= 120) continue;
+    var ut = [rader[i]];
+    for (var j = i + 1; j < rader.length && ut.length < 14; j++) {
+      if (stopp.test(rader[j]) || rader[j].length > 220) break;
+      ut.push(rader[j]);
+    }
+    if (ut.some(harKontakt)) return ut.join('\n').slice(0, 900);
+  }
+  // Ingen rubrik (vanligt hos Cision): ta raderna runt den sista riktiga mejladressen eller telefonen
+  for (var k = rader.length - 1; k >= 0; k--) {
+    if (/^(prenumerera|om |about |media$)/i.test(rader[k])) continue;
+    if (rader[k].length < 220 && harKontakt(rader[k])) {
+      var slut = k;
+      while (slut + 1 < rader.length && slut - k < 3 && harKontakt(rader[slut + 1])) slut++;
+      var borj = k;
+      while (borj > 0 && k - borj < 4 && rader[borj - 1].length < 120 && !/[.!?]$/.test(rader[borj - 1])) borj--;
+      return rader.slice(borj, slut + 1).join('\n').slice(0, 900);
     }
   }
-  var ut = [];
-  if (start >= 0) {
-    for (var j = start; j < rader.length && ut.length < 14; j++) {
-      var r = rader[j];
-      if (j > start && (/^(om |about |bilagor|bilder|taggar|nyckelord|prenumerera|abonnera|följ |dela|relaterat|läs mer|tillbaka)/i.test(r) || r.length > 220)) break;
-      ut.push(r);
-    }
-  } else {
-    // Ingen rubrik: ta raderna runt sista mejladressen
-    for (var k = rader.length - 1; k >= 0; k--) {
-      if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(rader[k]) && !/noreply|no-reply|info@cision|via\.tt/i.test(rader[k])) {
-        ut = rader.slice(Math.max(0, k - 3), k + 2); break;
-      }
-    }
-  }
-  return ut.join('\n').slice(0, 900);
+  return '';
+}
+
+/** Kör en gång: hämtar kontakter på nytt för prospekt som saknar mejl och telefon. */
+function uppdateraProspektKontakter() {
+  var f = flik_('prospekt');
+  var cK = f.kol.indexOf('kontaktText'), cU = f.kol.indexOf('url');
+  var n = f.sh.getLastRow() - 1;
+  if (n < 1) return;
+  var varden = f.sh.getRange(2, 1, n, f.kol.length).getValues();
+  var antal = 0;
+  varden.forEach(function (rad, i) {
+    var kt = String(rad[cK] || '');
+    if ((KONTAKT_MEJL.test(kt) || KONTAKT_TEL.test(kt)) && !/&[a-z]+;/i.test(kt)) return;
+    try {
+      var r = UrlFetchApp.fetch(rad[cU], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (CI Prospekt)' } });
+      if (r.getResponseCode() >= 400) return;
+      var ny = kontaktUrText_(htmlTillText_(r.getContentText()));
+      if (ny) { f.sh.getRange(i + 2, cK + 1).setValue(ny); antal++; }
+    } catch (e) {}
+  });
+  console.log(antal + ' prospekt fick nya kontaktuppgifter.');
 }
 
 function sajtFor_(text) {
