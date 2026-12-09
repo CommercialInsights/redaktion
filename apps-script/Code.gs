@@ -634,7 +634,7 @@ function hamtaProspekt() {
 
       // Synlighet: pressmeddelanden senaste 90 dagarna och nyhetsträffar senaste 30 dagarna
       perBolag[nb] = (perBolag[nb] || 0) + 1;
-      p.pmAntal = pmAntal_(p.url, perBolag[nb]);
+      p.pmAntal = pmAntal_(p.url + ' ' + (html.match(/publisherId=\d+/i) || [''])[0], perBolag[nb]);
       p.nyhetsAntal = nyhetsAntal_(p.bolag);
       p.synlighet = synlighet_(p.pmAntal, p.nyhetsAntal);
 
@@ -716,7 +716,7 @@ function sajtFor_(text) {
 
 // Antal pressmeddelanden senaste 90 dagarna. Via TT: bolagets eget flöde. Annars: det vi själva samlat in.
 function pmAntal_(url, egnaAntal) {
-  var m = String(url).match(/via\.tt\.se\/.*[?&]publisherId=(\d+)/i);
+  var m = String(url).match(/via\.tt\.se\/[\s\S]*publisherId=(\d+)/i);
   if (!m) return egnaAntal;
   try {
     var r = UrlFetchApp.fetch('https://via.tt.se/rss/releases/latest?publisherId=' + m[1], { muteHttpExceptions: true });
