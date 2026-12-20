@@ -64,7 +64,8 @@ window.CONFIG = {
   PUBLIKATIONER: {
     HO: { namn: 'Hållbar Omställning', farg: '#1F6F5C' },
     DM: { namn: 'Dagens Medarbetare', farg: '#6B4A9E' },
-    DR: { namn: 'Dagens Rapport', farg: '#B4581A' }
+    DR: { namn: 'Dagens Rapport', farg: '#B4581A' },
+    LP: { namn: 'Lokalpolitiker', farg: '#1A1A1A' }
   },
 
   FORMAT: ['Nyhet', 'Tre snabba', 'Medarbetarporträtt', 'Reportage', 'Medlemsnyhet', 'Podd + artikel', 'Annat'],

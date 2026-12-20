@@ -59,7 +59,8 @@ var BOOL = ['dold', 'klar', 'tillLeads', 'meddelad', 'linkedin', 'ringt', 'mejla
 var DOMANER = {
   'hallbaromstallning.se': 'HO',
   'dagensmedarbetare.se': 'DM',
-  'dagensrapport.se': 'DR'
+  'dagensrapport.se': 'DR',
+  'lokalpolitiker.se': 'LP'
 };
 
 /* ============================== SETUP ============================== */
@@ -437,8 +438,67 @@ function rensa_(s) {
 var WP_SAJTER = {
   ho: { namn: 'Hållbar Omställning', api: 'https://hallbaromstallning.se/wp-json/wp/v2', pub: 'HO' },
   dm: { namn: 'Dagens Medarbetare', api: 'https://dagensmedarbetare.se/wp-json/wp/v2', pub: 'DM' },
-  dr: { namn: 'Dagens Rapport', api: 'https://dagensrapport.se/wp-json/wp/v2', pub: 'DR' }
+  dr: { namn: 'Dagens Rapport', api: 'https://dagensrapport.se/wp-json/wp/v2', pub: 'DR' },
+  lp: { namn: 'Lokalpolitiker', api: 'https://lokalpolitiker.se/wp-json/wp/v2', pub: 'LP' }
 };
+
+/* Lokalpolitiker: formatet (Reportage, Tre snabba, Debatt, Krönika) letas upp på sajten.
+ * Finns en egen inläggstyp med det namnet används den, annars ett vanligt inlägg i rätt kategori.
+ * Kör visaLokalpolitiker för att se vad sajten har. */
+var LP_FORMAT = {
+  'Reportage':  ['reportage', 'report', 'reportages'],
+  'Tre snabba': ['tre-snabba', 'tre_snabba', 'tresnabba', 'quick-three', 'quick_three'],
+  'Debatt':     ['debatt', 'debate', 'debatter', 'debattartikel'],
+  'Krönika':    ['kronika', 'kronikor', 'chronicle', 'chronicles', 'kronikan']
+};
+
+function lpNorm_(t) {
+  return String(t || '').toLowerCase().replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/é/g, 'e')
+    .replace(/&amp;/g, '&').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function lpMal_(format) {
+  var nycklar = LP_FORMAT[format];
+  if (!nycklar) throw new Error('Okänt format för Lokalpolitiker: ' + format);
+  var cache = CacheService.getScriptCache();
+  var cKey = 'lpmal_' + lpNorm_(format);
+  var c = cache.get(cKey);
+  if (c) return JSON.parse(c);
+  var traff = function (txt) { var n = lpNorm_(txt); return n && nycklar.indexOf(n) >= 0; };
+
+  var mal = { endpoint: 'posts', kategori: null, typ: '' };
+  // 1. Egen inläggstyp?
+  var typer = wpFetch_('lp', '/types') || {};
+  Object.keys(typer).forEach(function (k) {
+    var t = typer[k];
+    if (mal.typ || !t.rest_base || ['post', 'page', 'attachment'].indexOf(k) >= 0) return;
+    if (traff(k) || traff(t.rest_base) || traff(t.slug) || traff(t.name)) {
+      mal.endpoint = t.rest_base; mal.typ = k; mal.taxonomier = t.taxonomies || [];
+    }
+  });
+  // 2. Kategori (om inläggstypen har kategorier)
+  if (!mal.typ || (mal.taxonomier || []).indexOf('category') >= 0) {
+    var kat = wpFetch_('lp', '/categories?per_page=100&hide_empty=false') || [];
+    var k2 = kat.filter(function (k) { return traff(k.slug) || traff(k.name); })[0];
+    if (k2) mal.kategori = k2.id;
+  }
+  if (!mal.typ && !mal.kategori) throw new Error('Hittade varken inläggstyp eller kategori för "' + format + '" på Lokalpolitiker. Mikael: kör visaLokalpolitiker i Apps Script.');
+  cache.put(cKey, JSON.stringify(mal), 21600);
+  return mal;
+}
+
+/** Visar Lokalpolitikers inläggstyper och kategorier, och vart varje format hamnar. Resultatet i Körningsloggen. */
+function visaLokalpolitiker() {
+  var typer = wpFetch_('lp', '/types') || {};
+  console.log('Inläggstyper: ' + Object.keys(typer).map(function (k) { return k + ' (' + typer[k].name + ', /' + typer[k].rest_base + ')'; }).join(' · '));
+  var kat = wpFetch_('lp', '/categories?per_page=100&hide_empty=false') || [];
+  console.log('Kategorier: ' + kat.map(function (k) { return k.name + ' [' + k.id + ', ' + k.slug + ']'; }).join(' · '));
+  Object.keys(LP_FORMAT).forEach(function (f) {
+    CacheService.getScriptCache().remove('lpmal_' + lpNorm_(f));
+    try { var m = lpMal_(f); console.log(f + ' → /' + m.endpoint + (m.kategori ? ', kategori ' + m.kategori : '')); }
+    catch (e) { console.log(f + ' → ' + e.message); }
+  });
+}
 var WP_ENDPOINTS = ['posts', 'featured-article', 'quick-three', 'chronicle', 'report', 'tre-snabba'];
 
 function wpAuth_(sajt) {
@@ -452,7 +512,7 @@ function wpFetch_(sajt, sokvag, opt) {
   opt = opt || {};
   var params = {
     method: opt.method || 'get',
-    headers: Object.assign({ Authorization: wpAuth_(sajt) }, opt.headers || {}),
+    headers: Object.assign(wpAuth_(sajt) ? { Authorization: wpAuth_(sajt) } : {}, opt.headers || {}),
     muteHttpExceptions: true
   };
   if (opt.json !== undefined) { params.contentType = 'application/json'; params.payload = JSON.stringify(opt.json); }
@@ -476,10 +536,15 @@ function wpFetch_(sajt, sokvag, opt) {
 function publicera_(req) {
   var sajt = req.sajt;
   if (!WP_SAJTER[sajt]) return { ok: false, fel: 'Okänd sajt' };
-  if (WP_ENDPOINTS.indexOf(req.endpoint) < 0) return { ok: false, fel: 'Okänt format' };
   if (!wpAuth_(sajt)) return { ok: false, fel: 'Inloggningen till ' + WP_SAJTER[sajt].namn + ' saknas. Mikael: kör sparaWordPress i Apps Script.' };
-
   var post = req.post || {};
+  var endpoint = req.endpoint;
+  if (sajt === 'lp') {
+    var mal = lpMal_(req.lpFormat);
+    endpoint = mal.endpoint;
+    if (mal.kategori) post.categories = [mal.kategori];
+  } else if (WP_ENDPOINTS.indexOf(endpoint) < 0) return { ok: false, fel: 'Okänt format' };
+
   var varningar = [];
 
   // 1. Bild
@@ -514,7 +579,7 @@ function publicera_(req) {
 
   // 3. Inlägget (alltid utkast)
   post.status = 'draft';
-  var skapat = wpFetch_(sajt, '/' + req.endpoint, { method: 'post', json: post });
+  var skapat = wpFetch_(sajt, '/' + endpoint, { method: 'post', json: post });
 
   // 4. Redaktion + leads
   var redaktion = false;
