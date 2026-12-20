@@ -500,6 +500,79 @@ function lpMal_(format) {
   return mal;
 }
 
+/* Märkning på Lokalpolitiker: politiker, kommun, region, parti och ämne.
+ * Politikern slås upp i registret (skapas aldrig). Kommun, parti och region hämtas från politikern
+ * om de inte anges. lp: { politiker: ['Namn, Kommun'], kommun: [], region: [], parti: [], amne: [] } */
+var LP_PARTIKORT = { s: 'socialdemokraterna', m: 'moderaterna', sd: 'sverigedemokraterna', c: 'centerpartiet',
+  v: 'vansterpartiet', kd: 'kristdemokraterna', l: 'liberalerna', mp: 'miljopartiet' };
+
+function lpSokTerm_(tax, text) {
+  var n = lpNorm_(text);
+  if (!n) return null;
+  var kandidater = [n];
+  if (tax === 'parti' && LP_PARTIKORT[n]) kandidater.unshift(LP_PARTIKORT[n]);
+  if (tax === 'region') kandidater.push('region-' + n, n.replace(/^region-/, ''));
+  for (var i = 0; i < kandidater.length; i++) {
+    var r = wpFetch_('lp', '/' + tax + '?slug=' + encodeURIComponent(kandidater[i])) || [];
+    if (r[0]) return r[0];
+  }
+  var sok = String(text).replace(/^region\s+/i, '');
+  var hitt = wpFetch_('lp', '/' + tax + '?per_page=50&search=' + encodeURIComponent(sok)) || [];
+  return hitt.filter(function (t) { return kandidater.indexOf(lpNorm_(t.name)) >= 0 || kandidater.indexOf(t.slug) >= 0; })[0] || null;
+}
+
+function lpSokPolitiker_(text) {
+  var delar = String(text).split(',').map(function (x) { return x.trim(); });
+  var namn = delar[0], plats = delar.slice(1).join(' ');
+  if (!namn) return { fel: 'tomt namn' };
+  if (plats) {
+    var r = wpFetch_('lp', '/politiker?slug=' + encodeURIComponent(lpNorm_(namn + ' ' + plats))) || [];
+    if (r[0]) return { term: r[0] };
+  }
+  var hitt = (wpFetch_('lp', '/politiker?per_page=50&search=' + encodeURIComponent(namn)) || [])
+    .filter(function (t) { return lpNorm_(t.name) === lpNorm_(namn); });
+  if (plats) hitt = hitt.filter(function (t) {
+    var m = t.meta || {};
+    return [m.lp_pol_plats, m.lp_pol_plats_namn, t.slug].some(function (v) { return lpNorm_(v).indexOf(lpNorm_(plats)) >= 0; });
+  });
+  if (hitt.length === 1) return { term: hitt[0] };
+  if (hitt.length > 1) return { fel: hitt.length + ' politiker heter ' + namn + ' – skriv "' + namn + ', Kommun"' };
+  return { fel: namn + (plats ? ' i ' + plats : '') + ' finns inte i registret' };
+}
+
+function lpMarkera_(lp, post, taxonomier, varningar) {
+  if (!lp) return;
+  var ut = { politiker: [], kommun: [], region: [], parti: [], amne: [] };
+  var har = function (t) { return !taxonomier || taxonomier.indexOf(t) >= 0; };
+  var lagg = function (tax, id) { if (id && ut[tax].indexOf(id) < 0) ut[tax].push(id); };
+  var fran = { kommun: [], parti: [], region: [] };
+  (lp.politiker || []).forEach(function (p) {
+    try {
+      var s = lpSokPolitiker_(p);
+      if (!s.term) { varningar.push('Politiker: ' + s.fel + '. Märk för hand i WordPress.'); return; }
+      lagg('politiker', s.term.id);
+      var m = s.term.meta || {};
+      if (m.lp_pol_plats_typ !== 'region' && m.lp_pol_plats) fran.kommun.push(m.lp_pol_plats);
+      if (m.lp_pol_parti) fran.parti.push(m.lp_pol_parti);
+      if (m.lp_pol_region) fran.region.push(m.lp_pol_region);
+    } catch (e) { varningar.push('Politiker ' + p + ': ' + e.message); }
+  });
+  ['kommun', 'region', 'parti', 'amne'].forEach(function (tax) {
+    var lista = (lp[tax] && lp[tax].length) ? lp[tax] : (fran[tax] || []);
+    lista.forEach(function (v) {
+      try {
+        var t = lpSokTerm_(tax, v);
+        if (t) lagg(tax, t.id);
+        else if (lp[tax] && lp[tax].length) varningar.push({ kommun: 'Kommun', region: 'Region', parti: 'Parti', amne: 'Ämne' }[tax] + ' "' + v + '" finns inte på sajten.');
+      } catch (e) {}
+    });
+  });
+  Object.keys(ut).forEach(function (tax) {
+    if (!ut[tax].length) return;
+    if (har(tax)) post[tax] = ut[tax];
+  });
+}
+
 /** Visar Lokalpolitikers inläggstyper och kategorier, och vart varje format hamnar. Resultatet i Körningsloggen. */
 function visaLokalpolitiker() {
   var typer = wpFetch_('lp', '/types') || {};
@@ -566,6 +639,7 @@ function publicera_(req) {
     endpoint = mal.endpoint;
     if (mal.kategori) post.categories = [mal.kategori];
     if (mal.tax) post[mal.tax.rest_base] = [mal.tax.id];
+    lpMarkera_(req.lp, post, null, varningar);
     if (mal.vanligt) varningar.push('Sparat som vanligt inlägg. Markera det som ' + req.lpFormat.toLowerCase() + ' i WordPress om sajten kräver det.');
   } else if (WP_ENDPOINTS.indexOf(endpoint) < 0) return { ok: false, fel: 'Okänt format' };
 
