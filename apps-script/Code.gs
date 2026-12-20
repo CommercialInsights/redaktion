@@ -482,7 +482,20 @@ function lpMal_(format) {
     var k2 = kat.filter(function (k) { return traff(k.slug) || traff(k.name); })[0];
     if (k2) mal.kategori = k2.id;
   }
-  if (!mal.typ && !mal.kategori) throw new Error('Hittade varken inläggstyp eller kategori för "' + format + '" på Lokalpolitiker. Mikael: kör visaLokalpolitiker i Apps Script.');
+  // 3. Annan taxonomi på vanliga inlägg (t.ex. Artikeltyp: Reportage)?
+  if (!mal.typ && !mal.kategori) {
+    var tax = wpFetch_('lp', '/taxonomies?type=post') || {};
+    Object.keys(tax).forEach(function (k) {
+      if (mal.tax || ['category', 'post_tag', 'post_format'].indexOf(k) >= 0 || !tax[k].rest_base) return;
+      try {
+        var termer = wpFetch_('lp', '/' + tax[k].rest_base + '?per_page=100&hide_empty=false') || [];
+        var t = termer.filter(function (x) { return traff(x.slug) || traff(x.name); })[0];
+        if (t) mal.tax = { rest_base: tax[k].rest_base, id: t.id };
+      } catch (e) {}
+    });
+  }
+  // 4. Inget hittat: vanligt inlägg (Reportage ligger som nyheter på sajten)
+  if (!mal.typ && !mal.kategori && !mal.tax) mal.vanligt = true;
   cache.put(cKey, JSON.stringify(mal), 21600);
   return mal;
 }
@@ -493,9 +506,17 @@ function visaLokalpolitiker() {
   console.log('Inläggstyper: ' + Object.keys(typer).map(function (k) { return k + ' (' + typer[k].name + ', /' + typer[k].rest_base + ')'; }).join(' · '));
   var kat = wpFetch_('lp', '/categories?per_page=100&hide_empty=false') || [];
   console.log('Kategorier: ' + kat.map(function (k) { return k.name + ' [' + k.id + ', ' + k.slug + ']'; }).join(' · '));
+  var tax = wpFetch_('lp', '/taxonomies?type=post') || {};
+  Object.keys(tax).forEach(function (k) {
+    if (['category', 'post_tag', 'post_format'].indexOf(k) >= 0 || !tax[k].rest_base) return;
+    try {
+      var termer = wpFetch_('lp', '/' + tax[k].rest_base + '?per_page=30&hide_empty=false') || [];
+      console.log('Taxonomi ' + k + ' (' + tax[k].name + ', /' + tax[k].rest_base + '): ' + termer.map(function (t) { return t.name; }).join(', '));
+    } catch (e) { console.log('Taxonomi ' + k + ': ' + e.message); }
+  });
   Object.keys(LP_FORMAT).forEach(function (f) {
     CacheService.getScriptCache().remove('lpmal_' + lpNorm_(f));
-    try { var m = lpMal_(f); console.log(f + ' → /' + m.endpoint + (m.kategori ? ', kategori ' + m.kategori : '')); }
+    try { var m = lpMal_(f); console.log(f + ' → /' + m.endpoint + (m.kategori ? ', kategori ' + m.kategori : '') + (m.tax ? ', ' + m.tax.rest_base + ' ' + m.tax.id : '') + (m.vanligt ? ' (vanligt inlägg)' : '')); }
     catch (e) { console.log(f + ' → ' + e.message); }
   });
 }
@@ -538,14 +559,16 @@ function publicera_(req) {
   if (!WP_SAJTER[sajt]) return { ok: false, fel: 'Okänd sajt' };
   if (!wpAuth_(sajt)) return { ok: false, fel: 'Inloggningen till ' + WP_SAJTER[sajt].namn + ' saknas. Mikael: kör sparaWordPress i Apps Script.' };
   var post = req.post || {};
+  var varningar = [];
   var endpoint = req.endpoint;
   if (sajt === 'lp') {
     var mal = lpMal_(req.lpFormat);
     endpoint = mal.endpoint;
     if (mal.kategori) post.categories = [mal.kategori];
+    if (mal.tax) post[mal.tax.rest_base] = [mal.tax.id];
+    if (mal.vanligt) varningar.push('Sparat som vanligt inlägg. Markera det som ' + req.lpFormat.toLowerCase() + ' i WordPress om sajten kräver det.');
   } else if (WP_ENDPOINTS.indexOf(endpoint) < 0) return { ok: false, fel: 'Okänt format' };
 
-  var varningar = [];
 
   // 1. Bild
   if (req.bild && req.bild.data) {
